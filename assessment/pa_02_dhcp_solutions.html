@@ -80,7 +80,8 @@ host admin-pc {
 }</code></pre>
 <p><b>Проверка конфигурации:</b></p>
 <pre><code>dhcpd -t -cf /etc/dhcp/dhcpd.conf
-systemctl restart dhcpd</code></pre>
+systemctl restart dhcpd            # Альт
+systemctl restart isc-dhcp-server  # Астра Линукс 1.8</code></pre>
 <p><b>Критерии:</b> 4 балла — конфигурация корректна, включает все параметры; 3 балла — есть мелкие ошибки; 2 балла — частичное выполнение; 1 балл — минимальное выполнение; 0 баллов — неверная конфигурация.</p>
 </div>
 
@@ -180,8 +181,9 @@ subnet 192.168.40.0 netmask 255.255.255.0 {
 <p><b>Проверка:</b></p>
 <pre><code># На обоих серверах:
 dhcpd -t -cf /etc/dhcp/dhcpd.conf
-systemctl restart dhcpd
-journalctl -u dhcpd -f</code></pre>
+systemctl restart dhcpd            # Альт
+systemctl restart isc-dhcp-server  # Астра Линукс 1.8
+journalctl -u dhcpd -f             # Альт; в Астра: journalctl -u isc-dhcp-server -f</code></pre>
 
 <p><b>Критерии:</b> 4 балла — конфигурация корректна для обоих серверов; 3 балла — есть мелкие ошибки; 2 балла — частичное выполнение; 1 балл — минимальное выполнение; 0 баллов — неверная конфигурация.</p>
 </div>

@@ -116,12 +116,11 @@ subnet 192.168.20.0 netmask 255.255.255.0 {
 
 <div class="astra">
 <b>🔵 Астра Линукс 1.8:</b>
-<pre><code>sed -i 's/INTERFACESv4=""/INTERFACESv4="eth1"/' /etc/default/isc-dhcp-server</code></pre>
+<pre><code>echo "INTERFACESv4=\"eth1\"" > /etc/default/isc-dhcp-server</code></pre>
 </div>
 
 <p>Перезапустите службу:</p>
-<pre><code>systemctl restart dhcpd          # Альт
-systemctl restart isc-dhcp-server # Астра
+<pre><code>systemctl restart dhcpd            # Альт (в Астра Линукс 1.8 служба называется isc-dhcp-server)
 systemctl status dhcpd</code></pre>
 
 <div class="warn">
@@ -146,7 +145,8 @@ systemctl status dhcpd</code></pre>
 <p>Замените <code>08:00:27:ab:cd:ef</code> на реальный MAC-адрес клиента.</p>
 
 <p>Перезапустите dhcpd:</p>
-<pre><code>systemctl restart dhcpd</code></pre>
+<pre><code>systemctl restart dhcpd            # Альт
+systemctl restart isc-dhcp-server  # Астра Линукс 1.8</code></pre>
 </div>
 
 <div class="task">

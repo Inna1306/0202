@@ -64,9 +64,10 @@
 <div class="task">
 <h3>Задание 1. Установка TFTP и подготовка образов (15 мин)</h3>
 
-<p>Установите TFTP-сервер и syslinux:</p>
+<p>Установите TFTP-сервер и syslinux (в Альт и в Астра Линукс 1.8 пакеты называются одинаково):</p>
 <pre><code>su -
-apt-get install tftp-hpa tftpd-hpa syslinux
+apt-get update                        # Альт; в Астра: apt update
+apt-get install tftp-hpa tftpd-hpa syslinux   # в Астра можно установить тем же пакетом tftpd-hpa
 systemctl enable tftpd-hpa
 systemctl start tftpd-hpa</code></pre>
 
@@ -111,7 +112,8 @@ subnet 192.168.20.0 netmask 255.255.255.0 {
 </ul>
 
 <p>Перезапустите dhcpd:</p>
-<pre><code>systemctl restart dhcpd</code></pre>
+<pre><code>systemctl restart dhcpd            # Альт
+systemctl restart isc-dhcp-server  # Астра Линукс 1.8</code></pre>
 </div>
 
 <div class="task">

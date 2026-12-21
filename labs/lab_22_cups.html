@@ -54,7 +54,7 @@
 <div class="task">
 <h3>Задание 1. Установка CUPS (15 мин)</h3>
 <pre><code>su -
-apt-get install cups cups-client cups-bsd
+apt-get install cups cups-client cups-bsd   # Альт; в Астра Линукс 1.8 — apt install cups cups-client cups-bsd
 systemctl enable cups
 systemctl start cups
 systemctl status cups</code></pre>
@@ -120,7 +120,7 @@ lpadmin -d HP_LaserJet</code></pre>
 <div class="task">
 <h3>Задание 5. Публикация и подключение с клиента (30 мин)</h3>
 <p>На клиентской ВМ:</p>
-<pre><code>apt-get install cups-client
+<pre><code>apt-get install cups-client    # Альт; в Астра Линукс 1.8 — apt install cups-client
 lpinfo -v -h 192.168.20.1</code></pre>
 
 <p>Добавьте удалённый принтер:</p>
