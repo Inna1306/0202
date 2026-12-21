@@ -80,8 +80,7 @@ zone "college.local" IN {
     also-notify { 192.168.10.11; };
 };</code></pre>
 <p>Увеличьте Serial в файле зоны <code>college.local.zone</code> (например, на 1) и перезапустите службу:</p>
-<pre><code>systemctl restart named   # Альт
-systemctl restart bind9   # Астра</code></pre>
+<pre><code>systemctl restart named   # Альт и Астра Linux 1.8 (пакет named)</code></pre>
 </div>
 
 <div class="task">
