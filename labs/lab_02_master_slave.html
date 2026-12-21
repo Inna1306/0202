@@ -57,8 +57,9 @@
 <div class="task">
 <h3>Задание 1. Генерация TSIG-ключа на master (20 мин)</h3>
 <p>На сервере master сгенерируйте ключ для безопасной передачи зон:</p>
-<pre><code>tsig-keygen -a hmac-sha256 replication-key > /etc/named/tsig.key
-cat /etc/named/tsig.key</code></pre>
+<pre><code>tsig-keygen -a hmac-sha256 replication-key > /etc/named/tsig.key   # Альт
+# Астра Линукс 1.8: tsig-keygen -a hmac-sha256 replication-key > /etc/bind/tsig.key
+cat /etc/named/tsig.key          # Астра: cat /etc/bind/tsig.key</code></pre>
 <p>Запомните строку <code>key "replication-key" { ... };</code>, она понадобится на обоих серверах.</p>
 </div>
 
@@ -80,13 +81,15 @@ zone "college.local" IN {
     also-notify { 192.168.10.11; };
 };</code></pre>
 <p>Увеличьте Serial в файле зоны <code>college.local.zone</code> (например, на 1) и перезапустите службу:</p>
-<pre><code>systemctl restart named   # Альт и Астра Linux 1.8 (пакет named)</code></pre>
+<pre><code>systemctl restart named    # Альт
+systemctl restart bind9      # Астра Линукс 1.8 (в сборке с unit named команда та же, что и в Альти)</code></pre>
 </div>
 
 <div class="task">
 <h3>Задание 3. Настройка slave-сервера (30 мин)</h3>
 <p>Скопируйте ключ с master на slave:</p>
-<pre><code>scp /etc/named/tsig.key root@192.168.10.11:/etc/named/</code></pre>
+<pre><code>scp /etc/named/tsig.key root@192.168.10.11:/etc/named/        # Альт
+# Астра Линукс 1.8: scp /etc/bind/tsig.key root@192.168.10.11:/etc/bind/</code></pre>
 <p>На slave-сервере добавьте в конфигурацию:</p>
 <pre><code>include "/etc/named/tsig.key";
 
@@ -100,10 +103,12 @@ zone "college.local" IN {
     file "/var/named/slave/college.local.zone"; # Для Астры: /var/lib/bind/slave/college.local.zone
 };</code></pre>
 <p>Создайте каталог для зон slave и установите права:</p>
-<pre><code>mkdir -p /var/named/slave
+<pre><code>mkdir -p /var/named/slave                 # Альт
 chown named:named /var/named/slave
 chmod 770 /var/named/slave
-systemctl restart named</code></pre>
+# Астра Линукс 1.8: mkdir -p /var/lib/bind/slave && chown bind:bind /var/lib/bind/slave && chmod 770 /var/lib/bind/slave
+systemctl restart named       # Альт
+systemctl restart bind9       # Астра Линукс 1.8</code></pre>
 </div>
 
 <div class="task">

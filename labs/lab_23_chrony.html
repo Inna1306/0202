@@ -55,8 +55,8 @@
 <h3>Задание 1. Установка chrony (15 мин)</h3>
 <p>На обеих ВМ:</p>
 <pre><code>su -
-apt-get install chrony
-systemctl enable chronyd
+apt-get install chrony          # Альт; в Астра Линукс 1.8 — apt install chrony
+systemctl enable chronyd          # в некоторых сборках Астра 1.8 служба называется chrony
 systemctl start chronyd
 systemctl status chronyd</code></pre>
 </div>

@@ -67,7 +67,7 @@
 <b>🟢 Альт Линукс:</b>
 <pre><code>su -
 apt-get update
-apt-get install bind
+apt-get install bind bind-utils
 systemctl enable named
 systemctl start named
 systemctl status named</code></pre>
@@ -77,10 +77,10 @@ systemctl status named</code></pre>
 <b>🔵 Астра Линукс 1.8:</b>
 <pre><code>su -
 apt update
-apt install bind
-systemctl enable named
-systemctl start named
-systemctl status named</code></pre>
+apt install bind9 bind9utils dnsutils
+systemctl enable bind9
+systemctl start bind9
+systemctl status bind9</code></pre>
 </div>
 
 <p><b>Ожидаемый результат:</b> служба запущена, статус <code>active (running)</code>.</p>
@@ -91,7 +91,7 @@ systemctl status named</code></pre>
 
 <p>Откройте главный конфигурационный файл:</p>
 <div class="alt"><b>Альт:</b> <code>nano /etc/named.conf</code></div>
-<div class="astra"><b>Астра:</b> <code>nano /etc/named.conf</code></div>
+<div class="astra"><b>Астра:</b> <code>nano /etc/bind/named.conf.local</code> (основной конфиг — <code>/etc/bind/named.conf</code>)</div>
 
 <p>Добавьте описание зоны:</p>
 <pre><code>zone "college.local" IN {
@@ -102,7 +102,8 @@ systemctl status named</code></pre>
 };</code></pre>
 
 <p>Создайте файл зоны:</p>
-<pre><code>nano /var/named/college.local.zone</code></pre>
+<pre><code>nano /var/named/college.local.zone          # Альт
+nano /var/lib/bind/college.local.zone       # Астра 1.8</code></pre>
 
 <p>Содержимое файла:</p>
 <pre><code>$TTL 86400
@@ -121,16 +122,18 @@ ftp     IN  A       192.168.10.12
 @       IN  MX  10  mail.college.local.</code></pre>
 
 <p>Установите права и проверьте конфигурацию:</p>
-<pre><code>chown named:named /var/named/college.local.zone   # Альт
-chown named:named /var/named/college.local.zone   # Астра (пакет named)
-chmod 640 /var/named/college.local.zone
+<pre><code>chown named:named /var/named/college.local.zone      # Альт
+chown bind:bind /var/lib/bind/college.local.zone     # Астра (пакет bind9)
+chmod 640 /var/named/college.local.zone              # Альт
+chmod 640 /var/lib/bind/college.local.zone           # Астра
 
 # Проверка конфигурации
-named-checkconf
-named-checkzone college.local /var/named/college.local.zone
+named-checkconf                                      # Альт; в Астра той же командой из bind9utils
+named-checkzone college.local /var/named/college.local.zone        # Альт
+named-checkzone college.local /var/lib/bind/college.local.zone     # Астра
 
 # Перезапуск службы
-systemctl restart named   # Альт и Астра Linux 1.8 (пакет named)</code></pre>
+systemctl restart named   # Альт; в Астра 1.8: systemctl restart bind9</code></pre>
 
 <div class="warn">
 <b>⚠️ Ошибки при проверке:</b> если <code>named-checkzone</code> выдаёт ошибку — проверьте точки в конце доменных имён (FQDN) и соответствие Serial формату.
@@ -143,7 +146,7 @@ systemctl restart named   # Альт и Астра Linux 1.8 (пакет named)<
 <p>Добавьте в <code>named.conf</code>:</p>
 <pre><code>zone "10.168.192.in-addr.arpa" IN {
     type master;
-    file "/var/named/192.168.10.rev";
+    file "/var/named/192.168.10.rev";   # для Астры: /var/lib/bind/192.168.10.rev
     allow-update { none; };
 };</code></pre>
 
@@ -158,19 +161,21 @@ systemctl restart named   # Альт и Астра Linux 1.8 (пакет named)<
 12      IN  PTR     ftp.college.local.</code></pre>
 
 <p>Проверьте и перезапустите:</p>
-<pre><code>named-checkzone 10.168.192.in-addr.arpa /var/named/192.168.10.rev
-systemctl restart named</code></pre>
+<pre><code>named-checkzone 10.168.192.in-addr.arpa /var/named/192.168.10.rev   # Альт
+named-checkzone 10.168.192.in-addr.arpa /var/lib/bind/192.168.10.rev # Астра
+systemctl restart named    # Альт
+systemctl restart bind9    # Астра Линукс 1.8</code></pre>
 </div>
 
 <div class="task">
 <h3>Задание 4. Зона-заглушка и forwarding (15 мин)</h3>
 
-<p>Добавьте в блок <code>options</code>:</p>
+<p>Добавьте в блок <code>options</code> (в Альт — <code>/etc/named.conf</code>, в Астра 1.8 — <code>/etc/bind/named.conf.options</code>):</p>
 <pre><code>options {
-    directory "/var/named";
+    directory "/var/named";               # для Астры: "/var/cache/bind"
     forwarders { 8.8.8.8; 8.8.4.4; };
     forward only;
-    dnssec-enable no;
+    dnssec-enable no;                     # BIND 9.16+ (Астра 1.8): директиву можно опустить
     recursion yes;
     allow-query { any; };
 };</code></pre>
