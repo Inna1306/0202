@@ -77,10 +77,10 @@ systemctl status named</code></pre>
 <b>🔵 Астра Линукс 1.8:</b>
 <pre><code>su -
 apt update
-apt install bind9
-systemctl enable bind9
-systemctl start bind9
-systemctl status bind9</code></pre>
+apt install bind
+systemctl enable named
+systemctl start named
+systemctl status named</code></pre>
 </div>
 
 <p><b>Ожидаемый результат:</b> служба запущена, статус <code>active (running)</code>.</p>
@@ -91,7 +91,7 @@ systemctl status bind9</code></pre>
 
 <p>Откройте главный конфигурационный файл:</p>
 <div class="alt"><b>Альт:</b> <code>nano /etc/named.conf</code></div>
-<div class="astra"><b>Астра:</b> <code>nano /etc/bind/named.conf.local</code></div>
+<div class="astra"><b>Астра:</b> <code>nano /etc/named.conf</code></div>
 
 <p>Добавьте описание зоны:</p>
 <pre><code>zone "college.local" IN {
@@ -122,7 +122,7 @@ ftp     IN  A       192.168.10.12
 
 <p>Установите права и проверьте конфигурацию:</p>
 <pre><code>chown named:named /var/named/college.local.zone   # Альт
-chown bind:bind /var/lib/bind/college.local.zone  # Астра
+chown named:named /var/named/college.local.zone   # Астра (пакет named)
 chmod 640 /var/named/college.local.zone
 
 # Проверка конфигурации
@@ -130,8 +130,7 @@ named-checkconf
 named-checkzone college.local /var/named/college.local.zone
 
 # Перезапуск службы
-systemctl restart named   # Альт
-systemctl restart bind9   # Астра</code></pre>
+systemctl restart named   # Альт и Астра Linux 1.8 (пакет named)</code></pre>
 
 <div class="warn">
 <b>⚠️ Ошибки при проверке:</b> если <code>named-checkzone</code> выдаёт ошибку — проверьте точки в конце доменных имён (FQDN) и соответствие Serial формату.

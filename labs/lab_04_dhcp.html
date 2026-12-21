@@ -79,9 +79,9 @@ systemctl start dhcpd</code></pre>
 <b>🔵 Астра Линукс 1.8:</b>
 <pre><code>su -
 apt update
-apt install isc-dhcp-server
-systemctl enable isc-dhcp-server
-systemctl start isc-dhcp-server</code></pre>
+apt install dhcp-server
+systemctl enable dhcpd
+systemctl start dhcpd</code></pre>
 </div>
 
 <p><b>Ожидаемый результат:</b> служба запущена, статус <code>active (running)</code>.</p>
@@ -116,12 +116,11 @@ subnet 192.168.20.0 netmask 255.255.255.0 {
 
 <div class="astra">
 <b>🔵 Астра Линукс 1.8:</b>
-<pre><code>sed -i 's/INTERFACESv4=""/INTERFACESv4="eth1"/' /etc/default/isc-dhcp-server</code></pre>
+<pre><code>echo "DHCPDARGS=eth1" > /etc/sysconfig/dhcpd</code></pre>
 </div>
 
 <p>Перезапустите службу:</p>
-<pre><code>systemctl restart dhcpd          # Альт
-systemctl restart isc-dhcp-server # Астра
+<pre><code>systemctl restart dhcpd          # Альт и Астра Linux 1.8 (служба dhcpd)
 systemctl status dhcpd</code></pre>
 
 <div class="warn">
