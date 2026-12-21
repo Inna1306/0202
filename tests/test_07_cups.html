@@ -41,11 +41,15 @@
 <input type="date" id="date">
 </div>
 
+<div class="info-box" style="background:#fdecea;border-left:4px solid #dc3545;padding:12px;border-radius:5px;margin-bottom:20px;">
+<b>⚠️ Внимание:</b> тест разрешено выполнять <b>только один раз</b>. Проверка ответов и сохранение результатов (JSON/CSV) возможны до отправки работы; после проверки ответы блокируются, повторное прохождение теста невозможно.
+</div>
+
 <div class="question" data-q="1" data-type="single" data-answer="b">
 <h3>Вопрос 1. Что такое CUPS?</h3>
 <div class="options">
 <label><input type="radio" name="q1" value="a"> Протокол передачи файлов</label>
-<label><input type="radio" name="q1" value="b"> Система печати UNIX</label>
+<label><input type="radio" name="q1" value="b"> Система печати UNIX (стандартный сервис печати в ALT и Astra Linux)</label>
 <label><input type="radio" name="q1" value="c"> Служба времени</label>
 <label><input type="radio" name="q1" value="d"> Протокол электронной почты</label>
 </div>
@@ -155,7 +159,7 @@
 <button class="btn-submit" onclick="checkAnswers()">✓ Проверить ответы</button>
 <button class="btn-json" onclick="downloadJSON()">📥 Скачать JSON</button>
 <button class="btn-csv" onclick="downloadCSV()">📥 Скачать CSV</button>
-<button class="btn-reset" onclick="resetForm()">🔄 Очистить</button>
+<button class="btn-reset" id="btnReset" onclick="resetForm()">🔄 Очистить</button>
 </div>
 
 <div class="result" id="result"></div>
@@ -193,6 +197,20 @@ function getAnswers() {
 }
 
 function checkAnswers() {
+  // Ограничение: тест выполняется только 1 раз
+  const testName = document.title;
+  if (localStorage.getItem('test_done_' + testName)) {
+    alert('Тест уже был выполнен ранее. Повторное прохождение запрещено.');
+    return;
+  }
+  const fio = document.getElementById('fio').value.trim();
+  const group = document.getElementById('group').value.trim();
+  if (!fio || !group) {
+    alert('Перед проверкой заполните ФИО и группу.');
+    return;
+  }
+  localStorage.setItem('test_done_' + testName, new Date().toISOString());
+  lockTest();
   let score = 0;
   let total = 10;
   document.querySelectorAll('.question[data-type="single"]').forEach(q => {
@@ -249,6 +267,22 @@ function resetForm() {
     document.querySelectorAll('textarea').forEach(t => t.value = '');
     document.getElementById('result').style.display = 'none';
     document.querySelectorAll('.feedback').forEach(f => f.remove());
+  }
+}
+
+// Блокировка теста после однократного выполнения
+function lockTest() {
+  document.querySelectorAll('.question input, .question textarea').forEach(el => el.disabled = true);
+  document.querySelectorAll('.buttons button').forEach(b => { if (b.id !== 'btnReset') b.disabled = true; });
+  const reset = document.getElementById('btnReset');
+  if (reset) { reset.disabled = true; reset.style.display = 'none'; }
+}
+if (localStorage.getItem('test_done_' + document.title)) {
+  lockTest();
+  const res = document.getElementById('result');
+  if (res) {
+    res.style.display = 'block';
+    res.innerHTML = 'Тест уже выполнен. Повторное прохождение запрещено.';
   }
 }
 </script>
