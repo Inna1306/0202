@@ -46,8 +46,10 @@
 
 <div class="task">
 <h3>Задание 1. Установка vsftpd (10 мин)</h3>
+<p>Пакет <code>vsftpd</code> и служба с одинаковыми именами в Альт Линукс и Астра Линукс 1.8:</p>
 <pre><code>su -
-apt-get install vsftpd
+apt-get update                 # Альт; в Астра Линукс 1.8 — apt update
+apt-get install vsftpd         # в Астра Линукс 1.8 — apt install vsftpd
 systemctl enable vsftpd
 systemctl start vsftpd</code></pre>
 </div>
@@ -95,7 +97,7 @@ chmod 755 /home/ftpuser</code></pre>
 <h3>Задание 3. Клиент FTP (20 мин)</h3>
 
 <p>На клиенте установите пакеты:</p>
-<pre><code>apt-get install lftp ftp</code></pre>
+<pre><code>apt-get install lftp ftp     # Альт; в Астра Линукс 1.8 — apt install lftp ftp</code></pre>
 
 <p>Подключитесь через ftp:</p>
 <pre><code>ftp 192.168.20.1
@@ -121,7 +123,7 @@ exit</code></pre>
 <h3>Задание 4. Монтирование FTP (20 мин)</h3>
 
 <p>Установите curlftpfs:</p>
-<pre><code>apt-get install curlftpfs</code></pre>
+<pre><code>apt-get install curlftpfs      # Альт; в Астра Линукс 1.8 — apt install curlftpfs</code></pre>
 
 <p>Смонтируйте FTP:</p>
 <pre><code>mkdir -p /mnt/ftp

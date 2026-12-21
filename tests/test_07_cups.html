@@ -159,6 +159,7 @@
 <button class="btn-submit" onclick="checkAnswers()">✓ Проверить ответы</button>
 <button class="btn-json" onclick="downloadJSON()">📥 Скачать JSON</button>
 <button class="btn-csv" onclick="downloadCSV()">📥 Скачать CSV</button>
+<button class="btn-csv" style="background:#4285f4" onclick="sendToGoogleSheet()">📤 Отправить в Google-таблицу</button>
 <button class="btn-reset" id="btnReset" onclick="resetForm()">🔄 Очистить</button>
 </div>
 
@@ -259,6 +260,56 @@ function downloadCSV() {
   a.href = url;
   a.download = 'test_cups_' + (data.student.fio || 'student') + '.csv';
   a.click();
+}
+
+// ============================================================
+// ЗАГЛУШКА (stub): отправка результатов в Google-таблицу
+// через веб-приложение (Google Apps Script / Web App).
+// Реальная интеграция не подключена: функция имитирует отправку,
+// выводит уведомление и логирует данные в консоль.
+//
+// Для подключения реального приложения необходимо:
+// 1. В Google Таблице открыть: Расширения → Apps Script.
+// 2. Создать функцию doGet(e)/doPost(e), записывающую строку
+//    листа (ФИО, группа, дата, балл, JSON ответов).
+// 3. Опубликовать скрипт как Веб-приложение (Развертывание →
+//    Новое развертывание → Тип "Веб-приложение", доступ "Все").
+// 4. Указать полученный URL в константе GOOGLE_SCRIPT_URL ниже.
+// ============================================================
+const GOOGLE_SCRIPT_URL = ''; // TODO: вставить URL веб-приложения Apps Script
+
+function sendToGoogleSheet() {
+  const data = getAnswers();
+  if (!data.student.fio.trim() || !data.student.group.trim()) {
+    alert('Перед отправкой результатов заполните ФИО и группу.');
+    return;
+  }
+
+  // Формируем полезную нагрузку, которую приняло бы приложение
+  const payload = {
+    test: document.title,
+    student: data.student,
+    questions: data.questions
+  };
+
+  if (!GOOGLE_SCRIPT_URL) {
+    // Заглушка: приложение не подключено — только имитация отправки
+    console.log('[STUB] Отправка результатов в Google-таблицу (приложение не подключено):', payload);
+    alert('⚠️ Заглушка: подключение к Google-таблице через приложение ещё не настроено.\n\n' +
+          'Данные сформированы и записаны в консоль браузера (F12).\n' +
+          'Для реальной отправки укажите URL веб-приложения Apps Script в переменной GOOGLE_SCRIPT_URL.');
+    return;
+  }
+
+  // Ниже — зарезервированный путь реальной отправки (выполняется, только если указан URL)
+  fetch(GOOGLE_SCRIPT_URL, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(payload)
+  })
+  .then(() => alert('✅ Результаты отправлены в Google-таблицу.'))
+  .catch(err => alert('❌ Ошибка отправки: ' + err));
 }
 
 function resetForm() {
