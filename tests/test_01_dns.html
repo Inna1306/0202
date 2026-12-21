@@ -1,47 +1,229 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
-<meta charset="UTF-8">
-<title>Тест по теме 2.1 — DNS и BIND</title>
-<style>
-  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 900px; margin: 20px auto; padding: 20px; background: #f5f7fa; color: #2c3e50; }
-  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
-  .student-info { background: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
-  .student-info input { padding: 8px; margin: 5px; border: 1px solid #bdc3c7; border-radius: 4px; width: 250px; }
-  .question { background: white; padding: 20px; margin: 15px 0; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
-  .question h3 { color: #2c5f8d; margin-top: 0; }
-  .options label { display: block; padding: 8px 12px; margin: 5px 0; background: #f5f7fa; border-radius: 4px; cursor: pointer; }
-  .options label:hover { background: #e8eef3; }
-  .options input[type="radio"] { margin-right: 10px; }
-  textarea { width: 100%; min-height: 80px; padding: 8px; border: 1px solid #bdc3c7; border-radius: 4px; font-family: inherit; }
-  .buttons { text-align: center; margin: 30px 0; }
-  button { padding: 12px 25px; margin: 5px; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold; }
-  .btn-submit { background: #1a4d7a; color: white; }
-  .btn-submit:hover { background: #2c5f8d; }
-  .btn-json { background: #27ae60; color: white; }
-  .btn-csv { background: #e67e22; color: white; }
-  .btn-reset { background: #95a5a6; color: white; }
-  .result { background: #d4edda; padding: 15px; border-radius: 6px; margin: 20px 0; display: none; }
-  .correct { color: #28a745; font-weight: bold; }
-  .incorrect { color: #dc3545; font-weight: bold; }
-  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
-</style>
+  <meta charset="UTF-8">
+  <title>Тест по теме 2.1 — DNS и BIND</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      max-width: 900px;
+      margin: 20px auto;
+      padding: 20px;
+      background: #f5f7fa;
+      color: #2c3e50;
+    }
+
+    h1 {
+      color: #1a4d7a;
+      border-bottom: 3px solid #1a4d7a;
+    }
+
+    .student-info {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+    }
+
+    .student-info input {
+      padding: 8px;
+      margin: 5px;
+      border: 1px solid #bdc3c7;
+      border-radius: 4px;
+      width: 250px;
+    }
+
+    .student-info input:disabled {
+      background: #ecf0f1;
+      cursor: not-allowed;
+    }
+
+    .question {
+      background: white;
+      padding: 20px;
+      margin: 15px 0;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+    }
+
+    .question h3 {
+      color: #2c5f8d;
+      margin-top: 0;
+    }
+
+    .options label {
+      display: block;
+      padding: 8px 12px;
+      margin: 5px 0;
+      background: #f5f7fa;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .options label:hover {
+      background: #e8eef3;
+    }
+
+    .options label.locked {
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+
+    .options label.locked:hover {
+      background: #f5f7fa;
+    }
+
+    .options input[type="radio"] {
+      margin-right: 10px;
+    }
+
+    .options input[type="radio"]:disabled {
+      cursor: not-allowed;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 80px;
+      padding: 8px;
+      border: 1px solid #bdc3c7;
+      border-radius: 4px;
+      font-family: inherit;
+    }
+
+    textarea:disabled {
+      background: #ecf0f1;
+      cursor: not-allowed;
+    }
+
+    .buttons {
+      text-align: center;
+      margin: 30px 0;
+    }
+
+    button {
+      padding: 12px 25px;
+      margin: 5px;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-submit {
+      background: #1a4d7a;
+      color: white;
+    }
+
+    .btn-submit:hover:not(:disabled) {
+      background: #2c5f8d;
+    }
+
+    .btn-json {
+      background: #27ae60;
+      color: white;
+    }
+
+    .btn-csv {
+      background: #e67e22;
+      color: white;
+    }
+
+    .btn-reset {
+      background: #95a5a6;
+      color: white;
+    }
+
+    .result {
+      background: #d4edda;
+      padding: 15px;
+      border-radius: 6px;
+      margin: 20px 0;
+      display: none;
+    }
+
+    .correct {
+      color: #28a745;
+      font-weight: bold;
+    }
+
+    .incorrect {
+      color: #dc3545;
+      font-weight: bold;
+    }
+
+    .nav {
+      background: #ecf0f1;
+      padding: 10px;
+      border-radius: 5px;
+      margin-bottom: 20px;
+    }
+
+    .locked-notice {
+      background: #fff3cd;
+      border-left: 4px solid #ffc107;
+      padding: 15px;
+      border-radius: 6px;
+      margin: 20px 0;
+    }
+
+    .locked-notice h3 {
+      color: #856404;
+      margin-top: 0;
+    }
+
+    .locked-notice .result-summary {
+      background: white;
+      padding: 10px;
+      border-radius: 4px;
+      margin-top: 10px;
+    }
+
+    .teacher-reset {
+      background: #f8d7da;
+      border-left: 4px solid #dc3545;
+      padding: 10px;
+      margin-top: 15px;
+      border-radius: 4px;
+      font-size: 0.9em;
+    }
+
+    .teacher-reset button {
+      background: #dc3545;
+      color: white;
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+  </style>
 </head>
+
 <body>
 
-<div class="nav">
-<a href="../index.html">← К навигатору курса</a> | <a href="../lectures/lecture_01_dns.html">Лекция 1</a> | <a href="../labs/lab_01_bind.html">ЛР №1</a>
-</div>
+  <div class="nav">
+    <a href="../index.html">← К навигатору курса</a> | <a href="../lectures/lecture_01_dns.html">Лекция 1</a> | <a
+      href="../labs/lab_01_bind.html">ЛР №1</a>
+  </div>
 
-<h1>📝 Тест по теме 2.1 — DNS и BIND</h1>
+  <h1>📝 Тест по теме 2.1 — DNS и BIND</h1>
 
-<div class="student-info">
-<b>Данные студента:</b><br>
-<input type="text" id="fio" placeholder="ФИО">
-<input type="text" id="group" placeholder="Группа">
-<input type="date" id="date">
-</div>
+  <div id="locked-notice" class="locked-notice" style="display: none;">
+    <h3>🔒 Тест уже был пройден</h3>
+    <p>Повторное прохождение теста недоступно. Результат первой попытки сохранён.</p>
+    <div class="result-summary" id="previous-result"></div>
+    <div class="teacher-reset">
+      <b>Для преподавателя:</b> <button onclick="teacherReset()">Сбросить попытку</button>
+      <small> (разблокирует тест для повторного прохождения)</small>
+    </div>
+  </div>
 
+<<<<<<< Updated upstream
 <div class="info-box" style="background:#fdecea;border-left:4px solid #dc3545;padding:12px;border-radius:5px;margin-bottom:20px;">
 <b>⚠️ Внимание:</b> тест разрешено выполнять <b>только один раз</b>. Проверка ответов и сохранение результатов (JSON/CSV) возможны до отправки работы; после проверки ответы блокируются, повторное прохождение теста невозможно.
 </div>
@@ -55,57 +237,66 @@
 <label><input type="radio" name="q1" value="d"> Протокол электронной почты</label>
 </div>
 </div>
+=======
+  <div class="student-info">
+    <b>Данные студента:</b><br>
+    <input type="text" id="fio" placeholder="ФИО">
+    <input type="text" id="group" placeholder="Группа">
+    <input type="date" id="date">
+  </div>
+>>>>>>> Stashed changes
 
-<div class="question" data-q="2" data-type="single" data-answer="c">
-<h3>Вопрос 2. Какая запись DNS сопоставляет имя с IPv4-адресом?</h3>
-<div class="options">
-<label><input type="radio" name="q2" value="a"> MX</label>
-<label><input type="radio" name="q2" value="b"> PTR</label>
-<label><input type="radio" name="q2" value="c"> A</label>
-<label><input type="radio" name="q2" value="d"> CNAME</label>
-</div>
-</div>
+  <div class="question" data-q="1" data-type="single" data-answer="b">
+    <h3>Вопрос 1. Что такое DNS?</h3>
+    <div class="options">
+      <label><input type="radio" name="q1" value="a"> Протокол передачи файлов</label>
+      <label><input type="radio" name="q1" value="b"> Система доменных имён</label>
+      <label><input type="radio" name="q1" value="c"> Служба времени</label>
+      <label><input type="radio" name="q1" value="d"> Протокол электронной почты</label>
+    </div>
+  </div>
 
-<div class="question" data-q="3" data-type="single" data-answer="a">
-<h3>Вопрос 3. Какое поле SOA-записи должно увеличиваться при каждом изменении зоны?</h3>
-<div class="options">
-<label><input type="radio" name="q3" value="a"> Serial</label>
-<label><input type="radio" name="q3" value="b"> Refresh</label>
-<label><input type="radio" name="q3" value="c"> Retry</label>
-<label><input type="radio" name="q3" value="d"> TTL</label>
-</div>
-</div>
+  <div class="question" data-q="2" data-type="single" data-answer="c">
+    <h3>Вопрос 2. Какая запись DNS сопоставляет имя с IPv4-адресом?</h3>
+    <div class="options">
+      <label><input type="radio" name="q2" value="a"> MX</label>
+      <label><input type="radio" name="q2" value="b"> PTR</label>
+      <label><input type="radio" name="q2" value="c"> A</label>
+      <label><input type="radio" name="q2" value="d"> CNAME</label>
+    </div>
+  </div>
 
-<div class="question" data-q="4" data-type="single" data-answer="b">
-<h3>Вопрос 4. Какая утилита является основной для диагностики DNS?</h3>
-<div class="options">
-<label><input type="radio" name="q4" value="a"> ping</label>
-<label><input type="radio" name="q4" value="b"> dig</label>
-<label><input type="radio" name="q4" value="c"> traceroute</label>
-<label><input type="radio" name="q4" value="d"> netstat</label>
-</div>
-</div>
+  <div class="question" data-q="3" data-type="single" data-answer="a">
+    <h3>Вопрос 3. Какое поле SOA-записи должно увеличиваться при каждом изменении зоны?</h3>
+    <div class="options">
+      <label><input type="radio" name="q3" value="a"> Serial</label>
+      <label><input type="radio" name="q3" value="b"> Refresh</label>
+      <label><input type="radio" name="q3" value="c"> Retry</label>
+      <label><input type="radio" name="q3" value="d"> TTL</label>
+    </div>
+  </div>
 
-<div class="question" data-q="5" data-type="single" data-answer="d">
-<h3>Вопрос 5. Что такое AXFR?</h3>
-<div class="options">
-<label><input type="radio" name="q5" value="a"> Тип DNS-записи</label>
-<label><input type="radio" name="q5" value="b"> Протокол шифрования</label>
-<label><input type="radio" name="q5" value="c"> Утилита управления</label>
-<label><input type="radio" name="q5" value="d"> Полная передача зоны между серверами</label>
-</div>
-</div>
+  <div class="question" data-q="4" data-type="single" data-answer="b">
+    <h3>Вопрос 4. Какая утилита является основной для диагностики DNS?</h3>
+    <div class="options">
+      <label><input type="radio" name="q4" value="a"> ping</label>
+      <label><input type="radio" name="q4" value="b"> dig</label>
+      <label><input type="radio" name="q4" value="c"> traceroute</label>
+      <label><input type="radio" name="q4" value="d"> netstat</label>
+    </div>
+  </div>
 
-<div class="question" data-q="6" data-type="single" data-answer="c">
-<h3>Вопрос 6. Какой порт использует DNS?</h3>
-<div class="options">
-<label><input type="radio" name="q6" value="a"> 22</label>
-<label><input type="radio" name="q6" value="b"> 80</label>
-<label><input type="radio" name="q6" value="c"> 53</label>
-<label><input type="radio" name="q6" value="d"> 443</label>
-</div>
-</div>
+  <div class="question" data-q="5" data-type="single" data-answer="d">
+    <h3>Вопрос 5. Что такое AXFR?</h3>
+    <div class="options">
+      <label><input type="radio" name="q5" value="a"> Тип DNS-записи</label>
+      <label><input type="radio" name="q5" value="b"> Протокол шифрования</label>
+      <label><input type="radio" name="q5" value="c"> Утилита управления</label>
+      <label><input type="radio" name="q5" value="d"> Полная передача зоны между серверами</label>
+    </div>
+  </div>
 
+<<<<<<< Updated upstream
 <div class="question" data-q="7" data-type="single" data-answer="a">
 <h3>Вопрос 7. В каком каталоге хранятся файлы зон BIND в ОС «Альт Линукс» (ALT) и «Астра Линукс 1.8» (Astra Linux SE)?</h3>
 <div class="options">
@@ -115,47 +306,65 @@
 <label><input type="radio" name="q7" value="d"> /etc/named/</label>
 </div>
 </div>
+=======
+  <div class="question" data-q="6" data-type="single" data-answer="c">
+    <h3>Вопрос 6. Какой порт использует DNS?</h3>
+    <div class="options">
+      <label><input type="radio" name="q6" value="a"> 22</label>
+      <label><input type="radio" name="q6" value="b"> 80</label>
+      <label><input type="radio" name="q6" value="c"> 53</label>
+      <label><input type="radio" name="q6" value="d"> 443</label>
+    </div>
+  </div>
+>>>>>>> Stashed changes
 
-<div class="question" data-q="8" data-type="single" data-answer="b">
-<h3>Вопрос 8. Для чего нужна PTR-запись?</h3>
-<div class="options">
-<label><input type="radio" name="q8" value="a"> Указание почтового сервера</label>
-<label><input type="radio" name="q8" value="b"> Обратное разрешение IP → имя</label>
-<label><input type="radio" name="q8" value="c"> Псевдоним домена</label>
-<label><input type="radio" name="q8" value="d"> IPv6-адрес</label>
-</div>
-</div>
+  <div class="question" data-q="7" data-type="single" data-answer="a">
+    <h3>Вопрос 7. В каком каталоге хранятся файлы зон BIND в Альт Линукс?</h3>
+    <div class="options">
+      <label><input type="radio" name="q7" value="a"> /var/named/</label>
+      <label><input type="radio" name="q7" value="b"> /etc/bind/</label>
+      <label><input type="radio" name="q7" value="c"> /var/lib/dns/</label>
+      <label><input type="radio" name="q7" value="d"> /etc/named/</label>
+    </div>
+  </div>
 
-<div class="question" data-q="9" data-type="single" data-answer="c">
-<h3>Вопрос 9. Чем отличается рекурсивный запрос от итеративного?</h3>
-<div class="options">
-<label><input type="radio" name="q9" value="a"> Рекурсивный использует UDP, итеративный — TCP</label>
-<label><input type="radio" name="q9" value="b"> Рекурсивный быстрее, итеративный медленнее</label>
-<label><input type="radio" name="q9" value="c"> При рекурсивном сервер выполняет весь поиск сам, при итеративном — возвращает ссылки</label>
-<label><input type="radio" name="q9" value="d"> Это одно и то же</label>
-</div>
-</div>
+  <div class="question" data-q="8" data-type="single" data-answer="b">
+    <h3>Вопрос 8. Для чего нужна PTR-запись?</h3>
+    <div class="options">
+      <label><input type="radio" name="q8" value="a"> Указание почтового сервера</label>
+      <label><input type="radio" name="q8" value="b"> Обратное разрешение IP → имя</label>
+      <label><input type="radio" name="q8" value="c"> Псевдоним домена</label>
+      <label><input type="radio" name="q8" value="d"> IPv6-адрес</label>
+    </div>
+  </div>
 
-<div class="question" data-q="10" data-type="single" data-answer="d">
-<h3>Вопрос 10. Для чего нужны TSIG-ключи?</h3>
-<div class="options">
-<label><input type="radio" name="q10" value="a"> Шифрование DNS-трафика</label>
-<label><input type="radio" name="q10" value="b"> Аутентификация клиентов</label>
-<label><input type="radio" name="q10" value="c"> Подпись зон DNSSEC</label>
-<label><input type="radio" name="q10" value="d"> Защита передачи зон между master и slave</label>
-</div>
-</div>
+  <div class="question" data-q="9" data-type="single" data-answer="c">
+    <h3>Вопрос 9. Чем отличается рекурсивный запрос от итеративного?</h3>
+    <div class="options">
+      <label><input type="radio" name="q9" value="a"> Рекурсивный использует UDP, итеративный — TCP</label>
+      <label><input type="radio" name="q9" value="b"> Рекурсивный быстрее, итеративный медленнее</label>
+      <label><input type="radio" name="q9" value="c"> При рекурсивном сервер выполняет весь поиск сам, при итеративном —
+        возвращает ссылки</label>
+      <label><input type="radio" name="q9" value="d"> Это одно и то же</label>
+    </div>
+  </div>
 
-<div class="question" data-q="11" data-type="text">
-<h3>Вопрос 11. Опишите кратко, из каких основных компонентов состоит SOA-запись и для чего предназначен каждый.</h3>
-<textarea id="q11_text" placeholder="Ваш ответ..."></textarea>
-</div>
+  <div class="question" data-q="10" data-type="single" data-answer="d">
+    <h3>Вопрос 10. Для чего нужны TSIG-ключи?</h3>
+    <div class="options">
+      <label><input type="radio" name="q10" value="a"> Шифрование DNS-трафика</label>
+      <label><input type="radio" name="q10" value="b"> Аутентификация клиентов</label>
+      <label><input type="radio" name="q10" value="c"> Подпись зон DNSSEC</label>
+      <label><input type="radio" name="q10" value="d"> Защита передачи зон между master и slave</label>
+    </div>
+  </div>
 
-<div class="question" data-q="12" data-type="text">
-<h3>Вопрос 12. Приведите пример настройки прямой зоны для домена test.local с записями A для www (10.0.0.1) и mail (10.0.0.2).</h3>
-<textarea id="q12_text" placeholder="Ваш ответ..."></textarea>
-</div>
+  <div class="question" data-q="11" data-type="text">
+    <h3>Вопрос 11. Опишите кратко, из каких основных компонентов состоит SOA-запись и для чего предназначен каждый.</h3>
+    <textarea id="q11_text" placeholder="Ваш ответ..."></textarea>
+  </div>
 
+<<<<<<< Updated upstream
 <div class="buttons">
 <button class="btn-submit" onclick="checkAnswers()">✓ Проверить ответы</button>
 <button class="btn-json" onclick="downloadJSON()">📥 Скачать JSON</button>
@@ -163,41 +372,181 @@
 <button class="btn-csv" style="background:#4285f4" onclick="sendToGoogleSheet()">📤 Отправить в Google-таблицу</button>
 <button class="btn-reset" id="btnReset" onclick="resetForm()">🔄 Очистить</button>
 </div>
+=======
+  <div class="question" data-q="12" data-type="text">
+    <h3>Вопрос 12. Приведите пример настройки прямой зоны для домена test.local с записями A для www (10.0.0.1) и mail
+      (10.0.0.2).</h3>
+    <textarea id="q12_text" placeholder="Ваш ответ..."></textarea>
+  </div>
+>>>>>>> Stashed changes
 
-<div class="result" id="result"></div>
+  <div class="buttons">
+    <button class="btn-submit" id="btn-submit" onclick="checkAnswers()">✓ Проверить ответы</button>
+    <button class="btn-json" id="btn-json" onclick="downloadJSON()">📥 Скачать JSON</button>
+    <button class="btn-csv" id="btn-csv" onclick="downloadCSV()">📥 Скачать CSV</button>
+    <button class="btn-reset" id="btn-reset" onclick="resetForm()">🔄 Очистить</button>
+  </div>
 
-<script>
-function getAnswers() {
-  const answers = {
-    student: {
-      fio: document.getElementById('fio').value,
-      group: document.getElementById('group').value,
-      date: document.getElementById('date').value,
-      timestamp: new Date().toISOString()
-    },
-    questions: []
-  };
-  document.querySelectorAll('.question').forEach(q => {
-    const qNum = q.dataset.q;
-    const type = q.dataset.type;
-    if (type === 'single') {
-      const selected = q.querySelector('input[type="radio"]:checked');
-      answers.questions.push({
-        question: qNum,
-        type: 'single',
-        answer: selected ? selected.value : null
-      });
-    } else {
-      answers.questions.push({
-        question: qNum,
-        type: 'text',
-        answer: document.getElementById('q' + qNum + '_text').value
-      });
+  <div class="result" id="result"></div>
+
+  <script>
+    // ========== ВСТРОЕННОЕ ХРАНИЛИЩЕ (на случай если progress.js не загрузится) ==========
+    const ProgressStore = {
+      set: function (key, value) {
+        try {
+          localStorage.setItem(key, value);
+          return true;
+        } catch (e) {
+          const date = new Date();
+          date.setTime(date.getTime() + (365 * 24 * 60 * 60 * 1000));
+          document.cookie = encodeURIComponent(key) + "=" +
+            encodeURIComponent(value) +
+            ";expires=" + date.toUTCString() + ";path=/";
+          return true;
+        }
+      },
+      get: function (key) {
+        try {
+          const val = localStorage.getItem(key);
+          if (val !== null) return val;
+        } catch (e) { }
+        const nameEQ = encodeURIComponent(key) + "=";
+        const ca = document.cookie.split(';');
+        for (let i = 0; i < ca.length; i++) {
+          let c = ca[i].trim();
+          if (c.indexOf(nameEQ) === 0) {
+            return decodeURIComponent(c.substring(nameEQ.length, c.length));
+          }
+        }
+        return null;
+      },
+      remove: function (key) {
+        try { localStorage.removeItem(key); } catch (e) { }
+        document.cookie = encodeURIComponent(key) + '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
+      }
+    };
+
+    // ========== КОНФИГУРАЦИЯ ТЕСТА ==========
+    const TEST_ID = '01';
+
+    // ========== ФУНКЦИИ БЛОКИРОВКИ ==========
+    function checkIfAlreadyAttempted() {
+      try {
+        const attempted = ProgressStore.get('test_' + TEST_ID + '_attempted');
+        if (attempted === 'true') {
+          lockTest();
+          showPreviousResult();
+          return true;
+        }
+      } catch (e) {
+        console.warn('Ошибка проверки прогресса:', e);
+      }
+      return false;
     }
-  });
-  return answers;
-}
 
+    function lockTest() {
+      document.querySelectorAll('input[type="radio"]').forEach(r => r.disabled = true);
+      document.querySelectorAll('textarea').forEach(t => t.disabled = true);
+      document.getElementById('fio').disabled = true;
+      document.getElementById('group').disabled = true;
+      document.getElementById('date').disabled = true;
+      document.getElementById('btn-submit').disabled = true;
+      document.getElementById('btn-reset').disabled = true;
+      document.querySelectorAll('.options label').forEach(l => l.classList.add('locked'));
+      document.getElementById('locked-notice').style.display = 'block';
+    }
+
+    function showPreviousResult() {
+      const score = ProgressStore.get('test_' + TEST_ID + '_score') || '?';
+      const total = ProgressStore.get('test_' + TEST_ID + '_total') || '10';
+      const grade = ProgressStore.get('test_' + TEST_ID + '_grade') || 'неизвестно';
+      const date = ProgressStore.get('test_' + TEST_ID + '_attempt_date') || 'неизвестно';
+      const fio = ProgressStore.get('test_' + TEST_ID + '_fio') || 'не указан';
+      const formattedDate = date !== 'неизвестно' ? new Date(date).toLocaleString('ru-RU') : date;
+      document.getElementById('previous-result').innerHTML =
+        '<b>Студент:</b> ' + fio + '<br>' +
+        '<b>Дата попытки:</b> ' + formattedDate + '<br>' +
+        '<b>Результат:</b> ' + score + ' из ' + total + '<br>' +
+        '<b>Оценка:</b> ' + grade;
+    }
+
+    function teacherReset() {
+      if (confirm('Сбросить попытку прохождения теста? Студент сможет пройти тест заново.')) {
+        ProgressStore.remove('test_' + TEST_ID + '_attempted');
+        ProgressStore.remove('test_' + TEST_ID + '_attempt_date');
+        ProgressStore.remove('test_' + TEST_ID + '_score');
+        ProgressStore.remove('test_' + TEST_ID + '_total');
+        ProgressStore.remove('test_' + TEST_ID + '_grade');
+        ProgressStore.remove('test_' + TEST_ID + '_fio');
+        ProgressStore.remove('test_' + TEST_ID + '_passed');
+        ProgressStore.remove('test_' + TEST_ID + '_passed_date');
+        location.reload();
+      }
+    }
+
+    // ========== ОСНОВНЫЕ ФУНКЦИИ ТЕСТА ==========
+    function getAnswers() {
+      const answers = {
+        student: {
+          fio: document.getElementById('fio').value,
+          group: document.getElementById('group').value,
+          date: document.getElementById('date').value,
+          timestamp: new Date().toISOString()
+        },
+        questions: []
+      };
+      document.querySelectorAll('.question').forEach(q => {
+        const qNum = q.dataset.q;
+        const type = q.dataset.type;
+        if (type === 'single') {
+          const selected = q.querySelector('input[type="radio"]:checked');
+          answers.questions.push({
+            question: qNum,
+            type: 'single',
+            answer: selected ? selected.value : null
+          });
+        } else {
+          answers.questions.push({
+            question: qNum,
+            type: 'text',
+            answer: document.getElementById('q' + qNum + '_text').value
+          });
+        }
+      });
+      return answers;
+    }
+
+    function checkAnswers() {
+      // Защита от повторного прохождения
+      try {
+        if (ProgressStore.get('test_' + TEST_ID + '_attempted') === 'true') {
+          alert('Тест уже был пройден. Повторное выполнение недоступно.');
+          return;
+        }
+      } catch (e) {
+        console.warn('Не удалось проверить статус попытки:', e);
+      }
+
+      // Подсчёт правильных ответов
+      let score = 0;
+      let total = 10;
+      document.querySelectorAll('.question[data-type="single"]').forEach(q => {
+        const correct = q.dataset.answer;
+        const selected = q.querySelector('input[type="radio"]:checked');
+        const status = document.createElement('div');
+        if (selected && selected.value === correct) {
+          score++;
+          status.innerHTML = '<span class="correct">✓ Верно</span>';
+        } else {
+          status.innerHTML = '<span class="incorrect">✗ Неверно (правильный ответ: ' + correct + ')</span>';
+        }
+        if (!q.querySelector('.feedback')) {
+          q.appendChild(status);
+          status.classList.add('feedback');
+        }
+      });
+
+<<<<<<< Updated upstream
 function checkAnswers() {
   // Ограничение: тест выполняется только 1 раз
   const testName = document.title;
@@ -235,34 +584,70 @@ function checkAnswers() {
   result.innerHTML = '<b>Результат:</b> ' + score + ' из ' + total + ' по тестовым вопросам.<br>' +
     '<b>Оценка:</b> ' + (score >= 9 ? 'отлично' : score >= 7 ? 'хорошо' : score >= 5 ? 'удовлетворительно' : 'неудовлетворительно');
 }
+=======
+      // Определение оценки
+      const grade = score >= 9 ? 'отлично' : score >= 7 ? 'хорошо' : score >= 5 ? 'удовлетворительно' : 'неудовлетворительно';
+>>>>>>> Stashed changes
 
-function downloadJSON() {
-  const data = getAnswers();
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'test_dns_' + (data.student.fio || 'student') + '.json';
-  a.click();
-}
+      // Вывод результата
+      const result = document.getElementById('result');
+      result.style.display = 'block';
+      result.innerHTML = '<b>Результат:</b> ' + score + ' из ' + total + ' по тестовым вопросам.<br>' +
+        '<b>Оценка:</b> ' + grade;
 
-function downloadCSV() {
-  const data = getAnswers();
-  let csv = 'Вопрос;Тип;Ответ\n';
-  data.questions.forEach(q => {
-    csv += q.question + ';' + q.type + ';' + (q.answer || '').replace(/\n/g, ' ') + '\n';
-  });
-  csv = 'ФИО;' + data.student.fio + '\n' +
+      // Сохранение результата (с защитой от ошибок)
+      try {
+        ProgressStore.set('test_' + TEST_ID + '_attempted', 'true');
+        ProgressStore.set('test_' + TEST_ID + '_attempt_date', new Date().toISOString());
+        ProgressStore.set('test_' + TEST_ID + '_score', String(score));
+        ProgressStore.set('test_' + TEST_ID + '_total', String(total));
+        ProgressStore.set('test_' + TEST_ID + '_grade', grade);
+        ProgressStore.set('test_' + TEST_ID + '_fio', document.getElementById('fio').value || 'не указан');
+
+        if (score >= 7) {
+          ProgressStore.set('test_' + TEST_ID + '_passed', 'true');
+          ProgressStore.set('test_' + TEST_ID + '_passed_date', new Date().toISOString());
+          result.innerHTML += '<br><br><b style="color:#27ae60">🎉 Тест пройден! Теперь выполните задания ПА для открытия следующей темы.</b>';
+        } else {
+          result.innerHTML += '<br><br><b style="color:#dc3545">⚠️ Тест не пройден. Обратитесь к преподавателю для пересдачи.</b>';
+        }
+      } catch (e) {
+        console.error('Ошибка сохранения результата:', e);
+        result.innerHTML += '<br><br><b style="color:#dc3545">⚠️ Не удалось сохранить результат. Проверьте настройки браузера.</b>';
+      }
+
+      // Блокировка теста после первой попытки
+      lockTest();
+    }
+
+    function downloadJSON() {
+      const data = getAnswers();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'test_dns_' + (data.student.fio || 'student') + '.json';
+      a.click();
+    }
+
+    function downloadCSV() {
+      const data = getAnswers();
+      let csv = 'Вопрос;Тип;Ответ\n';
+      data.questions.forEach(q => {
+        csv += q.question + ';' + q.type + ';' + (q.answer || '').replace(/\n/g, ' ') + '\n';
+      });
+      csv = 'ФИО;' + data.student.fio + '\n' +
         'Группа;' + data.student.group + '\n' +
         'Дата;' + data.student.date + '\n\n' + csv;
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'test_dns_' + (data.student.fio || 'student') + '.csv';
-  a.click();
-}
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'test_dns_' + (data.student.fio || 'student') + '.csv';
+      a.click();
+    }
 
+<<<<<<< Updated upstream
 // ============================================================
 // ЗАГЛУШКА (stub): отправка результатов в Google-таблицу
 // через веб-приложение (Google Apps Script / Web App).
@@ -338,6 +723,23 @@ if (localStorage.getItem('test_done_' + document.title)) {
   }
 }
 </script>
+=======
+    function resetForm() {
+      if (confirm('Очистить все ответы?')) {
+        document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+        document.querySelectorAll('textarea').forEach(t => t.value = '');
+        document.getElementById('result').style.display = 'none';
+        document.querySelectorAll('.feedback').forEach(f => f.remove());
+      }
+    }
+
+    // ========== ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ СТРАНИЦЫ ==========
+    document.addEventListener('DOMContentLoaded', function () {
+      checkIfAlreadyAttempted();
+    });
+  </script>
+>>>>>>> Stashed changes
 
 </body>
+
 </html>
