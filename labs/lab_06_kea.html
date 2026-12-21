@@ -51,7 +51,7 @@
 <div class="warn">
 <b>⚠️ Перед началом работы:</b><br>
 1. Создайте snapshot всех трёх ВМ.<br>
-2. Остановите ISC DHCP, если он запущен: <code>systemctl stop dhcpd</code>.
+2. Остановите ISC DHCP, если он запущен: <code>systemctl stop dhcpd</code> (в Астра Линукс 1.8 — <code>systemctl stop isc-dhcp-server</code>).
 </div>
 
 <h2>📝 Ход работы</h2>
@@ -64,15 +64,15 @@
 <pre><code>su -
 apt-get update
 apt-get install kea-dhcp4-server kea-dhcp-ddns-server
-systemctl enable kea-dhcp4</code></pre>
+systemctl enable kea-dhcp4-server</code></pre>
 </div>
 
 <div class="astra">
 <b>🔵 Астра Линукс 1.8:</b>
 <pre><code>su -
 apt update
-apt install kea-dhcp4-server
-systemctl enable kea-dhcp4</code></pre>
+apt install kea-dhcp4-server kea-dhcp-ddns-server
+systemctl enable kea-dhcp4-server</code></pre>
 </div>
 
 <p>Установите на обоих серверах (kea1 и kea2).</p>
@@ -166,11 +166,11 @@ systemctl enable kea-dhcp4</code></pre>
 <pre><code>kea-dhcp4 -t /etc/kea/kea-dhcp4.conf</code></pre>
 
 <p>Запустите KEA на обоих серверах:</p>
-<pre><code>systemctl start kea-dhcp4
-systemctl status kea-dhcp4</code></pre>
+<pre><code>systemctl start kea-dhcp4-server      # Альт (в некоторых сборках служба — kea-dhcp4)
+systemctl status kea-dhcp4-server     # Астра Линукс 1.8</code></pre>
 
 <p>Проверьте логи:</p>
-<pre><code>journalctl -u kea-dhcp4 -f</code></pre>
+<pre><code>journalctl -u kea-dhcp4-server -f   # Альт; в Астра Линукс 1.8 — та же служба kea-dhcp4-server</code></pre>
 
 <p><b>Ожидаемые сообщения:</b></p>
 <ul>
