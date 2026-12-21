@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №7. PXE-сервер для установки ОС Linux</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .alt { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 10px 15px; margin: 10px 0; }
+  .astra { background: #e3f2fd; border-left: 4px solid #2196f3; padding: 10px 15px; margin: 10px 0; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; }
+  th { background: #1a4d7a; color: white; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_06_kea.html">← ЛР №6</a> | <a href="../tests/test_02_dhcp.html">Тест №2 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №7<br>PXE-сервер для установки ОС Linux</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>1 час</td><td>Альт Линукс / Астра Линукс 1.8</td><td>2 виртуальные машины (ВМ)</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Настроить PXE-загрузку для автоматической установки ОС Linux по сети через связку DHCP + TFTP.</p>
+
+<h2>📋 Теоретические сведения (кратко)</h2>
+<p>PXE (Preboot Execution Environment) — технология сетевой загрузки. Для работы необходимы:</p>
+<ul>
+<li><b>DHCP-сервер</b> — предоставляет IP и указывает TFTP-сервер (опции 66, 67)</li>
+<li><b>TFTP-сервер</b> — передаёт загрузочные файлы</li>
+<li><b>Загрузочные файлы</b> — pxelinux.0, vmlinuz, initrd</li>
+</ul>
+
+<h2>🖥 Схема стенда</h2>
+<table>
+<tr><th>ВМ</th><th>Роль</th><th>IP</th><th>ОС</th></tr>
+<tr><td>pxe-server</td><td>DHCP + TFTP</td><td>192.168.20.1</td><td>Альт / Астра</td></tr>
+<tr><td>client</td><td>PXE-клиент</td><td>Получает по DHCP</td><td>Без ОС (PXE-загрузка)</td></tr>
+</table>
+
+<div class="warn">
+<b>⚠️ Перед началом работы:</b><br>
+1. Создайте snapshot ВМ.<br>
+2. Подготовьте ISO-образ Альт Линукс или Астра Линукс.<br>
+3. На клиентской ВМ в настройках VirtualBox установите сетевую загрузку первой.
+</div>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Установка TFTP и подготовка образов (15 мин)</h3>
+
+<p>Установите TFTP-сервер и syslinux:</p>
+<pre><code>su -
+apt-get install tftp-hpa tftpd-hpa syslinux
+systemctl enable tftpd-hpa
+systemctl start tftpd-hpa</code></pre>
+
+<p>Подготовьте каталог для загрузочных файлов:</p>
+<pre><code>mkdir -p /var/lib/tftpboot/pxelinux.cfg
+cp /usr/lib/syslinux/pxelinux.0 /var/lib/tftpboot/</code></pre>
+
+<p>Смонтируйте ISO-образ и скопируйте файлы ядра:</p>
+<pre><code>mount -o loop /path/to/altlinux.iso /mnt
+cp -r /mnt/images/boot/* /var/lib/tftpboot/
+umount /mnt</code></pre>
+
+<div class="alt">
+<b>🟢 Для Альт Линукс:</b> файлы находятся в <code>/mnt/images/boot/</code>
+</div>
+
+<div class="astra">
+<b>🔵 Для Астра Линукс:</b> файлы находятся в <code>/mnt/boot/</code>
+</div>
+</div>
+
+<div class="task">
+<h3>Задание 2. Настройка DHCP для PXE (15 мин)</h3>
+
+<p>Откройте <code>/etc/dhcp/dhcpd.conf</code> и добавьте:</p>
+<pre><code>class "pxe-clients" {
+    match if substring (option vendor-class-identifier, 0, 9) = "PXEClient";
+    next-server 192.168.20.1;
+    filename "pxelinux.0";
+}
+
+subnet 192.168.20.0 netmask 255.255.255.0 {
+    range 192.168.20.100 192.168.20.200;
+    option routers 192.168.20.1;
+    option domain-name-servers 192.168.10.10;
+}</code></pre>
+
+<p><b>Пояснение:</b></p>
+<ul>
+<li><code>next-server</code> — опция 66, указывает TFTP-сервер</li>
+<li><code>filename</code> — опция 67, указывает загрузочный файл</li>
+</ul>
+
+<p>Перезапустите dhcpd:</p>
+<pre><code>systemctl restart dhcpd</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 3. Настройка BIOS/EFI (10 мин)</h3>
+
+<p>На клиентской ВМ в VirtualBox:</p>
+<ol>
+<li>Settings → System → Boot Order</li>
+<li>Переместите «Network» на первое место</li>
+<li>Убедитесь, что включена опция «Enable Network Boot»</li>
+</ol>
+
+<p>Для EFI-загрузки:</p>
+<ol>
+<li>Settings → System → Extended Features → Enable EFI</li>
+<li>Используйте файл <code>shimx64.efi</code> вместо <code>pxelinux.0</code></li>
+</ol>
+</div>
+
+<div class="task">
+<h3>Задание 4. Тестовая загрузка (20 мин)</h3>
+
+<p>Запустите клиентскую ВМ. Должна начаться сетевая загрузка:</p>
+<ol>
+<li>Клиент отправляет DHCPDISCOVER с PXE-идентификатором</li>
+<li>DHCP-сервер отвечает с указанием TFTP-сервера</li>
+<li>Клиент загружает pxelinux.0 через TFTP</li>
+<li>Начинается установка ОС</li>
+</ol>
+
+<p><b>Мониторинг на pxe-server:</b></p>
+<pre><code>tcpdump -i eth1 -n port 67 or port 68 or port 69</code></pre>
+
+<p><b>Проверьте логи TFTP:</b></p>
+<pre><code>journalctl -u tftpd-hpa -f</code></pre>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Для чего нужна PXE-загрузка?</li>
+<li>Какие DHCP-опции используются для PXE?</li>
+<li>Какую роль играет TFTP-сервер?</li>
+<li>Что такое pxelinux.0?</li>
+<li>Как настроить EFI-загрузку через PXE?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист</li>
+<li>Цель работы</li>
+<li>Схема стенда</li>
+<li>Ход работы с командами и скриншотами</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_06_kea.html">← ЛР №6</a> | <a href="../tests/test_02_dhcp.html">Тест №2 →</a> | <a href="../assessment/pa_02_dhcp.html">Промежуточная аттестация →</a>
+</div>
+
+</body>
+</html>

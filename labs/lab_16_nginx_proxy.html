@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №16. Nginx как reverse proxy перед Apache</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_15_wiki.html">← ЛР №15</a> | <a href="../tests/test_05_web.html">Тест №5 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №16<br>Nginx как reverse proxy перед Apache</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>1 час</td><td>Альт Линукс / Астра Линукс 1.8</td><td>1 ВМ</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Научиться настраивать Nginx как reverse proxy перед Apache с кешированием для ускорения загрузки динамического контента.</p>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Установка Nginx (10 мин)</h3>
+
+<p>Установите Nginx:</p>
+<pre><code>su -
+apt-get install nginx
+systemctl enable nginx
+systemctl start nginx
+systemctl status nginx</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 2. Настройка Apache на порт 8080 (10 мин)</h3>
+
+<p>Откройте <code>/etc/apache2/ports.conf</code>:</p>
+<pre><code>nano /etc/apache2/ports.conf</code></pre>
+
+<p>Измените порт:</p>
+<pre><code># Listen 80
+Listen 8080</code></pre>
+
+<p>Отредактируйте виртуальный хост:</p>
+<pre><code>nano /etc/apache2/sites-available/000-default.conf</code></pre>
+
+<p>Измените:</p>
+<pre><code>&lt;VirtualHost *:8080&gt;
+    # ... остальная конфигурация
+&lt;/VirtualHost&gt;</code></pre>
+
+<p>Перезапустите Apache:</p>
+<pre><code>systemctl reload apache2</code></pre>
+
+<p>Проверьте:</p>
+<pre><code>curl http://localhost:8080</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 3. Настройка Nginx как reverse proxy (20 мин)</h3>
+
+<p>Создайте конфигурацию Nginx:</p>
+<pre><code>nano /etc/nginx/sites-available/proxy</code></pre>
+
+<p>Содержимое:</p>
+<pre><code>server {
+    listen 80;
+    server_name app.college.local;
+    
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        
+        # Таймауты
+        proxy_connect_timeout 60s;
+        proxy_send_timeout 60s;
+        proxy_read_timeout 60s;
+    }
+}</code></pre>
+
+<p>Активируйте сайт:</p>
+<pre><code>ln -s /etc/nginx/sites-available/proxy /etc/nginx/sites-enabled/
+rm /etc/nginx/sites-enabled/default
+nginx -t
+systemctl reload nginx</code></pre>
+
+<p>Добавьте запись в <code>/etc/hosts</code>:</p>
+<pre><code>echo "127.0.0.1 app.college.local" &gt;&gt; /etc/hosts</code></pre>
+
+<p>Проверьте:</p>
+<pre><code>curl -I http://app.college.local</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 4. Настройка кеширования (20 мин)</h3>
+
+<p>Отредактируйте конфигурацию Nginx:</p>
+<pre><code>nano /etc/nginx/sites-available/proxy</code></pre>
+
+<p>Добавьте кеширование:</p>
+<pre><code>proxy_cache_path /var/cache/nginx levels=1:2 keys_zone=my_cache:10m max_size=1g inactive=60m use_temp_path=off;
+
+server {
+    listen 80;
+    server_name app.college.local;
+    
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        
+        # Кеширование
+        proxy_cache my_cache;
+        proxy_cache_valid 200 60m;
+        proxy_cache_valid 404 1m;
+        proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+        
+        # Заголовки кеша
+        add_header X-Cache-Status $upstream_cache_status;
+        
+        # Методы кеша
+        proxy_cache_methods GET HEAD;
+    }
+}</code></pre>
+
+<p>Создайте каталог кеша:</p>
+<pre><code>mkdir -p /var/cache/nginx
+chown www-data:www-data /var/cache/nginx</code></pre>
+
+<p>Перезапустите Nginx:</p>
+<pre><code>nginx -t
+systemctl reload nginx</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 5. Проверка кеширования (20 мин)</h3>
+
+<p>Выполните несколько запросов:</p>
+<pre><code>curl -I http://app.college.local
+curl -I http://app.college.local
+curl -I http://app.college.local</code></pre>
+
+<p>Обратите внимание на заголовок <code>X-Cache-Status</code>:</p>
+<ul>
+<li>Первый запрос: <code>MISS</code> (кеш пуст)</li>
+<li>Второй запрос: <code>HIT</code> (ответ из кеша)</li>
+<li>Третий запрос: <code>HIT</code></li>
+</ul>
+
+<p>Проверьте каталог кеша:</p>
+<pre><code>ls -lh /var/cache/nginx/
+du -sh /var/cache/nginx/</code></pre>
+
+<p>Очистите кеш:</p>
+<pre><code>rm -rf /var/cache/nginx/*
+systemctl reload nginx</code></pre>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Что такое reverse proxy?</li>
+<li>Для чего нужно кеширование в Nginx?</li>
+<li>Какие заголовки передаются от Nginx к Apache?</li>
+<li>Что означает статус <code>HIT</code> в заголовке <code>X-Cache-Status</code>?</li>
+<li>Как очистить кеш Nginx?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист</li>
+<li>Цель работы</li>
+<li>Ход работы с командами и скриншотами</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_15_wiki.html">← ЛР №15</a> | <a href="../tests/test_05_web.html">Тест №5 →</a> | <a href="../assessment/pa_05_web.html">Промежуточная аттестация →</a>
+</div>
+
+</body>
+</html>

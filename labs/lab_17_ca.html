@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №17. ЦС на Linux. HTTPS для Apache</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; }
+  th { background: #1a4d7a; color: white; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../lectures/lecture_06_pki.html">← Лекция 6</a> | <a href="../labs/lab_18_nginx_https.html">ЛР №18 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №17<br>ЦС на Linux. HTTPS для Apache</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>2 часа</td><td>Альт Линукс / Астра Линукс 1.8</td><td>2 ВМ: ca-server, apache-server</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Научиться создавать собственный центр сертификации через easy-rsa, выдавать сертификаты серверам и настраивать HTTPS в Apache.</p>
+
+<h2>🖥 Схема стенда</h2>
+<table>
+<tr><th>ВМ</th><th>Роль</th><th>IP</th></tr>
+<tr><td>ca-server</td><td>Центр сертификации</td><td>192.168.20.1</td></tr>
+<tr><td>apache-server</td><td>Веб-сервер Apache</td><td>192.168.20.10</td></tr>
+</table>
+
+<div class="warn">
+<b>⚠️ Перед началом работы:</b><br>
+1. Создайте snapshot обеих ВМ.<br>
+2. На apache-server установлен Apache (см. ЛР №14).
+</div>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Создание корневого УЦ через easy-rsa (30 мин)</h3>
+
+<p>Установите easy-rsa:</p>
+<pre><code>su -
+apt-get install easy-rsa</code></pre>
+
+<p>Создайте рабочий каталог:</p>
+<pre><code>make-cadir /etc/openvpn/easy-rsa
+cd /etc/openvpn/easy-rsa</code></pre>
+
+<p>Отредактируйте файл <code>vars</code>:</p>
+<pre><code>nano vars</code></pre>
+
+<p>Содержимое:</p>
+<pre><code>set_var EASYRSA_REQ_COUNTRY     "RU"
+set_var EASYRSA_REQ_PROVINCE    "Moscow"
+set_var EASYRSA_REQ_CITY        "Moscow"
+set_var EASYRSA_REQ_ORG         "College"
+set_var EASYRSA_REQ_EMAIL       "admin@college.local"
+set_var EASYRSA_REQ_OU          "IT"</code></pre>
+
+<p>Инициализируйте PKI и создайте CA:</p>
+<pre><code>./easyrsa init-pki
+./easyrsa build-ca
+# Введите пароль CA: P@ssw0rd
+# Common Name: College Root CA</code></pre>
+
+<p>Создайте сертификат для Apache:</p>
+<pre><code>./easyrsa build-server-full apache.college.local nopass</code></pre>
+
+<p>Проверьте созданные файлы:</p>
+<pre><code>ls -la pki/
+ls -la pki/issued/
+ls -la pki/private/</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 2. Установка сертификатов в Apache (30 мин)</h3>
+
+<p>Скопируйте сертификаты на apache-server:</p>
+<pre><code>scp pki/ca.crt root@192.168.20.10:/etc/ssl/certs/college-ca.crt
+scp pki/issued/apache.college.local.crt root@192.168.20.10:/etc/ssl/certs/
+scp pki/private/apache.college.local.key root@192.168.20.10:/etc/ssl/private/</code></pre>
+
+<p>На apache-server установите права:</p>
+<pre><code>chmod 600 /etc/ssl/private/apache.college.local.key
+chown root:root /etc/ssl/private/apache.college.local.key</code></pre>
+
+<p>Включите модуль SSL:</p>
+<pre><code>a2enmod ssl</code></pre>
+
+<p>Создайте виртуальный хост HTTPS:</p>
+<pre><code>nano /etc/apache2/sites-available/ssl.conf</code></pre>
+
+<p>Содержимое:</p>
+<pre><code>&lt;VirtualHost *:443&gt;
+    ServerName apache.college.local
+    DocumentRoot /var/www/html
+    
+    SSLEngine on
+    SSLCertificateFile /etc/ssl/certs/apache.college.local.crt
+    SSLCertificateKeyFile /etc/ssl/private/apache.college.local.key
+    SSLCACertificateFile /etc/ssl/certs/college-ca.crt
+    
+    SSLProtocol all -SSLv3 -TLSv1 -TLSv1.1
+    SSLCipherSuite HIGH:!aNULL:!MD5
+    SSLHonorCipherOrder on
+    
+    ErrorLog ${APACHE_LOG_DIR}/ssl_error.log
+    CustomLog ${APACHE_LOG_DIR}/ssl_access.log combined
+&lt;/VirtualHost&gt;</code></pre>
+
+<p>Активируйте сайт и перезапустите Apache:</p>
+<pre><code>a2ensite ssl
+systemctl reload apache2</code></pre>
+
+<p>Добавьте запись в <code>/etc/hosts</code>:</p>
+<pre><code>echo "192.168.20.10 apache.college.local" &gt;&gt; /etc/hosts</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 3. Проверка HTTPS (20 мин)</h3>
+
+<p>Проверьте сертификат:</p>
+<pre><code>openssl x509 -in /etc/ssl/certs/apache.college.local.crt -text -noout</code></pre>
+
+<p>Проверьте HTTPS через curl:</p>
+<pre><code>curl -I https://apache.college.local --cacert /etc/ssl/certs/college-ca.crt</code></pre>
+
+<p>Откройте в браузере:</p>
+<pre><code>https://apache.college.local</code></pre>
+
+<p>Импортируйте CA-сертификат в браузер для доверия.</p>
+</div>
+
+<div class="task">
+<h3>Задание 4. Отзыв сертификата (20 мин)</h3>
+
+<p>На ca-server отзовите сертификат:</p>
+<pre><code>cd /etc/openvpn/easy-rsa
+./easyrsa revoke apache.college.local
+./easyrsa gen-crl</code></pre>
+
+<p>Скопируйте CRL на apache-server:</p>
+<pre><code>scp pki/crl.pem root@192.168.20.10:/etc/ssl/certs/</code></pre>
+
+<p>Проверьте CRL:</p>
+<pre><code>openssl crl -in /etc/ssl/certs/crl.pem -text -noout</code></pre>
+
+<p><b>Примечание:</b> для реальной проверки отзыва нужно настроить Apache на использование CRL через <code>SSLCARevocationFile</code>.</p>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Что такое PKI?</li>
+<li>Чем отличается симметричное шифрование от асимметричного?</li>
+<li>Для чего нужен CSR?</li>
+<li>Как создать собственный CA через easy-rsa?</li>
+<li>Что такое CRL и для чего он нужен?</li>
+<li>Какие директивы Apache используются для настройки HTTPS?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист</li>
+<li>Цель работы</li>
+<li>Схема стенда</li>
+<li>Ход работы с командами и скриншотами</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../lectures/lecture_06_pki.html">← Лекция 6</a> | <a href="../labs/lab_18_nginx_https.html">ЛР №18 →</a> | <a href="../tests/test_06_pki.html">Тест №6 →</a>
+</div>
+
+</body>
+</html>

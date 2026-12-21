@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №5. Кластер dhcp-server из двух узлов</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .alt { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 10px 15px; margin: 10px 0; }
+  .astra { background: #e3f2fd; border-left: 4px solid #2196f3; padding: 10px 15px; margin: 10px 0; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; }
+  th { background: #1a4d7a; color: white; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_04_dhcp.html">← ЛР №4</a> | <a href="../labs/lab_06_kea.html">ЛР №6 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №5<br>Кластер dhcp-server из двух узлов</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>2 часа</td><td>Альт Линукс / Астра Линукс 1.8</td><td>3 виртуальные машины (ВМ)</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Научиться настраивать отказоустойчивый кластер DHCP с репликацией арендов между двумя серверами по протоколу failover.</p>
+
+<h2>📋 Теоретические сведения (кратко)</h2>
+<p>Failover-протокол позволяет двум DHCP-серверам работать вместе, обеспечивая отказоустойчивость. Серверы делят пул адресов пополам и синхронизируют информацию об арендах через TCP-порт 647.</p>
+
+<h2>🖥 Схема стенда</h2>
+<table>
+<tr><th>ВМ</th><th>Роль</th><th>IP</th><th>ОС</th></tr>
+<tr><td>dhcp1</td><td>Primary DHCP</td><td>192.168.20.2</td><td>Альт / Астра</td></tr>
+<tr><td>dhcp2</td><td>Secondary DHCP</td><td>192.168.20.3</td><td>Альт / Астра</td></tr>
+<tr><td>client</td><td>Клиентская машина</td><td>Получает по DHCP</td><td>Альт / Астра</td></tr>
+</table>
+
+<div class="warn">
+<b>⚠️ Перед началом работы:</b><br>
+1. Создайте snapshot всех трёх ВМ.<br>
+2. Убедитесь, что ВМ видят друг друга: <code>ping 192.168.20.3</code> с dhcp1.<br>
+3. На обоих серверах установлен dhcp-server (см. ЛР №4).
+</div>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Настройка failover на dhcp1 (30 мин)</h3>
+
+<p>Откройте <code>/etc/dhcp/dhcpd.conf</code> на dhcp1:</p>
+<pre><code>failover peer "dhcp-failover" {
+    primary;
+    address 192.168.20.2;
+    port 647;
+    peer address 192.168.20.3;
+    peer port 647;
+    max-response-delay 60;
+    max-unacked-updates 10;
+    load balance max seconds 3;
+    mclt 3600;
+    split 128;
+}
+
+subnet 192.168.20.0 netmask 255.255.255.0 {
+    pool {
+        failover peer "dhcp-failover";
+        range 192.168.20.100 192.168.20.200;
+    }
+    option routers 192.168.20.1;
+    option domain-name-servers 192.168.10.10;
+}</code></pre>
+
+<p><b>Пояснение параметров:</b></p>
+<ul>
+<li><code>primary</code> — роль сервера</li>
+<li><code>split 128</code> — деление пула пополам (128 из 256)</li>
+<li><code>mclt 3600</code> — максимальное время жизни клиента при потере связи</li>
+</ul>
+
+<p>Перезапустите dhcpd:</p>
+<pre><code>systemctl restart dhcpd</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 2. Настройка dhcp2 (30 мин)</h3>
+
+<p>Скопируйте конфигурацию с dhcp1 на dhcp2:</p>
+<pre><code>scp /etc/dhcp/dhcpd.conf root@192.168.20.3:/etc/dhcp/</code></pre>
+
+<p>На dhcp2 измените роль на <code>secondary</code> и удалите <code>split</code>:</p>
+<pre><code>failover peer "dhcp-failover" {
+    secondary;
+    address 192.168.20.3;
+    port 647;
+    peer address 192.168.20.2;
+    peer port 647;
+    max-response-delay 60;
+    max-unacked-updates 10;
+    load balance max seconds 3;
+    mclt 3600;
+}
+
+subnet 192.168.20.0 netmask 255.255.255.0 {
+    pool {
+        failover peer "dhcp-failover";
+        range 192.168.20.100 192.168.20.200;
+    }
+    option routers 192.168.20.1;
+    option domain-name-servers 192.168.10.10;
+}</code></pre>
+
+<p>Перезапустите dhcpd:</p>
+<pre><code>systemctl restart dhcpd</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 3. Проверка репликации (20 мин)</h3>
+
+<p>На обоих серверах проверьте логи:</p>
+<pre><code>journalctl -u dhcpd -f</code></pre>
+
+<p><b>Ожидаемые сообщения:</b></p>
+<ul>
+<li><code>failover peer dhcp-failover: I move from communications-interrupted to normal</code></li>
+<li><code>failover peer dhcp-failover: Peer in partner state</code></li>
+</ul>
+
+<p>Проверьте состояние failover:</p>
+<pre><code>omshell
+> server 127.0.0.1
+> connect
+> new failover-state
+> open
+> get state</code></pre>
+
+<p><b>Ожидаемый результат:</b> состояние <code>normal</code> или <code>communications-ok</code>.</p>
+</div>
+
+<div class="task">
+<h3>Задание 4. Тест отказоустойчивости (20 мин)</h3>
+
+<p>На клиенте запросите адрес:</p>
+<pre><code>dhclient -v eth0
+ip addr show eth0</code></pre>
+
+<p>Остановите dhcp1:</p>
+<pre><code>systemctl stop dhcpd</code></pre>
+
+<p>На клиенте освободите и запросите адрес снова:</p>
+<pre><code>dhclient -r eth0
+dhclient -v eth0</code></pre>
+
+<p><b>Ожидаемый результат:</b> клиент получил адрес от dhcp2.</p>
+
+<p>Запустите dhcp1 снова:</p>
+<pre><code>systemctl start dhcpd</code></pre>
+
+<p>Проверьте логи на обоих серверах — должна восстановиться синхронизация.</p>
+</div>
+
+<div class="task">
+<h3>Задание 5. Мониторинг через tcpdump (20 мин)</h3>
+
+<p>На dhcp1 запустите перехват трафика:</p>
+<pre><code>tcpdump -i eth1 -n host 192.168.20.3 and port 647</code></pre>
+
+<p><b>Проанализируйте:</b></p>
+<ul>
+<li>Какие TCP-пакеты передаются между серверами?</li>
+<li>Как часто происходит синхронизация?</li>
+</ul>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Для чего нужен failover-протокол?</li>
+<li>Чем отличается primary от secondary сервера?</li>
+<li>Что такое параметр <code>split</code>?</li>
+<li>Как проверить состояние failover?</li>
+<li>Что произойдёт, если оба сервера остановятся?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист</li>
+<li>Цель работы</li>
+<li>Схема стенда</li>
+<li>Ход работы с командами и скриншотами</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_04_dhcp.html">← ЛР №4</a> | <a href="../labs/lab_06_kea.html">ЛР №6 →</a>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №3. Скрипты автоматизации добавления узлов в зону</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_02_master_slave.html">← ЛР №2</a> | <a href="../tests/test_01_dns.html">Тест №1 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №3<br>Скрипты автоматизации добавления узлов в зону</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>1 час</td><td>Альт Линукс / Астра Линукс 1.8</td><td>1 ВМ: dns-server</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Научиться писать shell-скрипты для автоматизации управления DNS-зонами: добавления, массового импорта и удаления записей с автоматическим обновлением Serial.</p>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Скрипт добавления одной A-записи (20 мин)</h3>
+<p>Создайте файл <code>/usr/local/bin/dns-add-record.sh</code>:</p>
+<pre><code>#!/bin/bash
+ZONE_FILE="/var/named/college.local.zone"  # Для Астры: /var/lib/bind/college.local.zone
+ZONE_NAME="college.local"
+
+if [ $# -ne 2 ]; then
+    echo "Использование: $0 <имя_хоста> <IP-адрес>"
+    exit 1
+fi
+
+HOSTNAME=$1
+IP=$2
+
+# Обновление Serial (формат YYYYMMDD01)
+NEW_SERIAL=$(date +%Y%m%d01)
+sed -i "s/[0-9]\{10\}/$NEW_SERIAL/" $ZONE_FILE
+
+# Добавление записи
+echo "$HOSTNAME    IN    A    $IP" >> $ZONE_FILE
+
+# Проверка и перезагрузка
+named-checkzone $ZONE_NAME $ZONE_FILE
+if [ $? -eq 0 ]; then
+    systemctl reload named
+    echo "Запись $HOSTNAME -> $IP добавлена успешно"
+else
+    echo "Ошибка в конфигурации зоны. Изменения отменены."
+    exit 1
+fi</code></pre>
+<p>Сделайте скрипт исполняемым и протестируйте:</p>
+<pre><code>chmod +x /usr/local/bin/dns-add-record.sh
+dns-add-record server1 192.168.10.30
+dig server1.college.local</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 2. Скрипт массового добавления (20 мин)</h3>
+<p>Создайте файл <code>hosts.txt</code> со списком хостов:</p>
+<pre><code>pc01 192.168.10.41
+pc02 192.168.10.42
+pc03 192.168.10.43</code></pre>
+<p>Создайте скрипт <code>/usr/local/bin/dns-bulk-add.sh</code>:</p>
+<pre><code>#!/bin/bash
+while read -r name ip; do
+    /usr/local/bin/dns-add-record.sh "$name" "$ip"
+done < hosts.txt
+echo "Массовое добавление завершено."</code></pre>
+<p>Запустите скрипт и проверьте наличие всех записей через <code>dig</code>.</p>
+</div>
+
+<div class="task">
+<h3>Задание 3. Скрипт удаления записи (20 мин)</h3>
+<p>Создайте файл <code>/usr/local/bin/dns-del-record.sh</code>:</p>
+<pre><code>#!/bin/bash
+ZONE_FILE="/var/named/college.local.zone"
+ZONE_NAME="college.local"
+HOSTNAME=$1
+
+if [ -z "$HOSTNAME" ]; then
+    echo "Использование: $0 <имя_хоста>"
+    exit 1
+fi
+
+# Удаление строки, начинающейся с имени хоста
+sed -i "/^$HOSTNAME[[:space:]]/d" $ZONE_FILE
+
+# Обновление Serial
+NEW_SERIAL=$(date +%Y%m%d02)
+sed -i "s/[0-9]\{10\}/$NEW_SERIAL/" $ZONE_FILE
+
+named-checkzone $ZONE_NAME $ZONE_FILE && systemctl reload named
+echo "Запись $HOSTNAME удалена."</code></pre>
+<p>Протестируйте удаление:</p>
+<pre><code>chmod +x /usr/local/bin/dns-del-record.sh
+dns-del-record server1
+dig server1.college.local</code></pre>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Почему важно автоматически обновлять Serial при изменении зоны?</li>
+<li>Какую команду использует скрипт для проверки синтаксиса зоны перед перезагрузкой?</li>
+<li>Что произойдёт, если скрипт добавления завершится с ошибкой, а <code>systemctl reload</code> всё равно выполнится?</li>
+<li>Как можно улучшить скрипт массового добавления (например, добавить логирование)?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист</li>
+<li>Цель работы</li>
+<li>Тексты всех трёх скриптов с комментариями</li>
+<li>Скриншоты успешного выполнения и проверки через <code>dig</code></li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_02_master_slave.html">← ЛР №2</a> | <a href="../tests/test_01_dns.html">Тест №1 →</a>
+</div>
+
+</body>
+</html>

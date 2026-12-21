@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №10. Сервер FTP. Клиент и автомонтирование</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; }
+  th { background: #1a4d7a; color: white; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_09_nfs.html">← ЛР №9</a> | <a href="../labs/lab_11_rsync.html">ЛР №11 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №10<br>Сервер FTP. Клиент и автомонтирование</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>2 часа</td><td>Альт Линукс / Астра Линукс 1.8</td><td>2 ВМ: server, client</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Научиться устанавливать vsftpd, настраивать FTP-сервер с chroot, подключаться через консольные клиенты и монтировать FTP через curlftpfs.</p>
+
+<h2>🖥 Схема стенда</h2>
+<table>
+<tr><th>ВМ</th><th>Роль</th><th>IP</th></tr>
+<tr><td>ftp-server</td><td>FTP-сервер</td><td>192.168.20.1</td></tr>
+<tr><td>client</td><td>Клиент</td><td>192.168.20.20</td></tr>
+</table>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Установка vsftpd (10 мин)</h3>
+<pre><code>su -
+apt-get install vsftpd
+systemctl enable vsftpd
+systemctl start vsftpd</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 2. Настройка сервера (30 мин)</h3>
+
+<p>Создайте резервную копию:</p>
+<pre><code>cp /etc/vsftpd.conf /etc/vsftpd.conf.bak</code></pre>
+
+<p>Отредактируйте <code>/etc/vsftpd.conf</code>:</p>
+<pre><code>anonymous_enable=NO
+local_enable=YES
+write_enable=YES
+local_umask=022
+chroot_local_user=YES
+allow_writeable_chroot=YES
+pasv_enable=YES
+pasv_min_port=30000
+pasv_max_port=30100
+userlist_enable=YES
+userlist_deny=NO
+userlist_file=/etc/vsftpd.userlist
+xferlog_enable=YES
+xferlog_std_format=YES
+xferlog_file=/var/log/vsftpd.log</code></pre>
+
+<p>Создайте пользователя FTP:</p>
+<pre><code>useradd -m -s /usr/sbin/nologin ftpuser
+passwd ftpuser
+# Введите пароль: P@ssw0rd
+
+echo "ftpuser" > /etc/vsftpd.userlist</code></pre>
+
+<p>Создайте каталог для файлов:</p>
+<pre><code>mkdir -p /home/ftpuser/files
+chown ftpuser:ftpuser /home/ftpuser/files
+chmod 755 /home/ftpuser</code></pre>
+
+<p>Перезапустите vsftpd:</p>
+<pre><code>systemctl restart vsftpd</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 3. Клиент FTP (20 мин)</h3>
+
+<p>На клиенте установите пакеты:</p>
+<pre><code>apt-get install lftp ftp</code></pre>
+
+<p>Подключитесь через ftp:</p>
+<pre><code>ftp 192.168.20.1
+# Логин: ftpuser
+# Пароль: P@ssw0rd
+ls
+cd files
+put /etc/hostname
+ls
+get hostname
+bye</code></pre>
+
+<p>Подключитесь через lftp:</p>
+<pre><code>lftp ftpuser@192.168.20.1
+# Пароль: P@ssw0rd
+ls
+cd files
+mirror /files /local/backup
+exit</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 4. Монтирование FTP (20 мин)</h3>
+
+<p>Установите curlftpfs:</p>
+<pre><code>apt-get install curlftpfs</code></pre>
+
+<p>Смонтируйте FTP:</p>
+<pre><code>mkdir -p /mnt/ftp
+curlftpfs ftpuser:P@ssw0rd@192.168.20.1 /mnt/ftp
+df -h | grep ftp
+ls -la /mnt/ftp</code></pre>
+
+<p>Добавьте в <code>/etc/fstab</code>:</p>
+<pre><code>curlftpfs#ftpuser:P@ssw0rd@192.168.20.1 /mnt/ftp fuse allow_other,uid=1000,gid=1000 0 0</code></pre>
+
+<p>Проверьте:</p>
+<pre><code>umount /mnt/ftp
+mount -a
+df -h | grep ftp</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 5. Настройка firewall (20 мин)</h3>
+<pre><code>firewall-cmd --permanent --add-service=ftp
+firewall-cmd --permanent --add-port=30000-30100/tcp
+firewall-cmd --reload
+firewall-cmd --list-all</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 6. Анализ логов (20 мин)</h3>
+<pre><code>tail -f /var/log/vsftpd.log</code></pre>
+
+<p>На клиенте выполните операции и проанализируйте логи.</p>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Чем отличается active от passive FTP?</li>
+<li>Для чего нужна директива <code>chroot_local_user</code>?</li>
+<li>Какие порты использует FTP в passive-режиме?</li>
+<li>Как смонтировать FTP как файловую систему?</li>
+<li>Для чего нужен файл <code>/etc/vsftpd.userlist</code>?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист</li>
+<li>Цель работы</li>
+<li>Схема стенда</li>
+<li>Ход работы с командами и скриншотами</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_09_nfs.html">← ЛР №9</a> | <a href="../labs/lab_11_rsync.html">ЛР №11 →</a>
+</div>
+
+</body>
+</html>

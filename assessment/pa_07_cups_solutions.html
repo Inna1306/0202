@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Промежуточная аттестация по теме 2.7 — CUPS (Решения)</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .solution { background: #e8f5e9; padding: 20px; margin: 20px 0; border-radius: 8px; border-left: 5px solid #4caf50; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  .warning-box { background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 20px 0; border-radius: 5px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../assessment/pa_07_cups.html">← Задания ПА</a> | <a href="../lectures/lecture_07_cups.html">Лекция 7</a>
+</div>
+
+<div class="warning-box">
+<b>⚠️ ВНИМАНИЕ:</b> Этот файл содержит решения промежуточной аттестации. Предназначен только для преподавателя. Не распространяйте среди студентов!
+</div>
+
+<h1>✅ Решения промежуточной аттестации по теме 2.7</h1>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 1</h2>
+
+<h3>Вопрос 1 (3 балла) — CUPS и IPP</h3>
+<p><b>CUPS (Common UNIX Printing System)</b> — стандартная система печати для UNIX-подобных операционных систем. Позволяет компьютеру выступать в роли сервера печати.</p>
+<p><b>IPP (Internet Printing Protocol)</b> — современный протокол печати, основанный на HTTP. Работает через порт 631, поддерживает аутентификацию и шифрование.</p>
+<p><b>Критерии:</b> 3 балла — полное описание; 2 балла — с неточностями; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — Добавление принтера через CLI</h3>
+<pre><code># Список обнаруженных принтеров
+lpinfo -v
+
+# Добавление принтера
+lpadmin -p HP_LaserJet -E -v ipp://192.168.20.50/ipp/print -m everywhere
+
+# Установить по умолчанию
+lpadmin -d HP_LaserJet
+
+# Проверка
+lpstat -p -d</code></pre>
+<p><b>Критерии:</b> 3 балла — полные команды с пояснениями; 2 балла — команды без пояснений; 1 балл — частичные; 0 баллов — неверные.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<pre><code># Установка CUPS
+apt-get install cups cups-client cups-bsd
+systemctl enable cups
+systemctl start cups
+
+# Настройка cupsd.conf
+nano /etc/cups/cupsd.conf
+# &lt;Location /&gt;
+#     Order allow,deny
+#     Allow localhost
+#     Allow 192.168.20.*
+# &lt;/Location&gt;
+# Browsing On
+
+systemctl restart cups
+
+# Добавление принтера
+lpadmin -p HP_LaserJet -E -v ipp://192.168.20.50/ipp/print -m everywhere
+
+# На клиенте
+apt-get install cups-client
+lpadmin -p RemotePrinter -E -v ipp://192.168.20.1/printers/HP_LaserJet
+
+# Печать
+echo "Test" | lp -d RemotePrinter
+lpq</code></pre>
+<p><b>Критерии:</b> 4 балла — полная конфигурация с проверкой; 3 балла — с мелкими ошибками; 2 балла — частичное; 1 балл — минимальное; 0 баллов — неверное.</p>
+</div>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 2</h2>
+
+<h3>Вопрос 1 (3 балла) — PPD-файл</h3>
+<p><b>PPD (PostScript Printer Description)</b> — файлы, описывающие возможности принтера: разрешение, размеры бумаги, дуплекс, лотки и т.д.</p>
+<p><b>Назначение:</b> CUPS использует PPD для преобразования документов в формат, понятный конкретному принтеру.</p>
+<p><b>Расположение:</b></p>
+<ul>
+<li><code>/usr/share/ppd/</code> — системные PPD</li>
+<li><code>/etc/cups/ppd/</code> — пользовательские PPD</li>
+</ul>
+<p><b>Критерии:</b> 3 балла — полное описание; 2 балла — с неточностями; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — Публикация принтера в сети</h3>
+<p>Для публикации принтера в сети необходимо:</p>
+<ol>
+<li>В <code>/etc/cups/cupsd.conf</code> включить:</li>
+</ol>
+<pre><code>Browsing On
+BrowseLocalProtocols dnssd</code></pre>
+<ol start="2">
+<li>Разрешить доступ из сети:</li>
+</ol>
+<pre><code>&lt;Location /&gt;
+    Order allow,deny
+    Allow localhost
+    Allow 192.168.20.*
+&lt;/Location&gt;</code></pre>
+<ol start="3">
+<li>Перезапустить CUPS:</li>
+</ol>
+<pre><code>systemctl restart cups</code></pre>
+<p><b>Критерии:</b> 3 балла — полное описание с примером; 2 балла — описание без примера; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<pre><code># Установка
+apt-get install cups cups-client cups-bsd
+systemctl enable cups
+systemctl start cups
+
+# Конфигурация cupsd.conf
+nano /etc/cups/cupsd.conf
+
+# Содержимое:
+&lt;Location /&gt;
+    Order allow,deny
+    Allow localhost
+    Allow 192.168.20.*
+&lt;/Location&gt;
+
+&lt;Location /admin&gt;
+    Order allow,deny
+    Allow 192.168.20.*
+&lt;/Location&gt;
+
+Browsing On
+BrowseLocalProtocols dnssd
+
+# Перезапуск
+systemctl restart cups
+
+# Проверка веб-интерфейса
+# Открыть http://192.168.20.1:631</code></pre>
+<p><b>Критерии:</b> 4 балла — полная конфигурация с проверкой; 3 балла — с мелкими ошибками; 2 балла — частичное; 1 балл — минимальное; 0 баллов — неверное.</p>
+</div>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 3</h2>
+
+<h3>Вопрос 1 (3 балла) — Протоколы печати CUPS</h3>
+<table>
+<tr><th>Протокол</th><th>URL</th><th>Описание</th></tr>
+<tr><td><b>IPP</b></td><td><code>ipp://192.168.20.50/ipp/print</code></td><td>Современный стандарт, HTTP-based</td></tr>
+<tr><td><b>LPD</b></td><td><code>lpd://192.168.20.50/queue</code></td><td>Устаревший протокол Line Printer Daemon</td></tr>
+<tr><td><b>Socket</b></td><td><code>socket://192.168.20.50:9100</code></td><td>Прямое подключение через порт 9100</td></tr>
+<tr><td><b>SMB</b></td><td><code>smb://server/printer</code></td><td>Windows-принтеры</td></tr>
+</table>
+<p><b>Критерии:</b> 3 балла — описание 3+ протоколов; 2 балла — 2 протокола; 1 балл — 1 протокол; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — Управление заданиями печати</h3>
+<pre><code># Просмотр очереди
+lpq
+lpq -a   # все очереди
+
+# Удаление задания
+cancel 123
+cancel -a   # все задания
+
+# Приостановка/возобновление очереди
+cupsdisable HP_LaserJet
+cupsenable HP_LaserJet
+
+# Статус
+lpstat -p -d</code></pre>
+<p><b>Критерии:</b> 3 балла — полное описание команд; 2 балла — описание без примеров; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<pre><code># Установка CUPS
+apt-get install cups cups-client cups-bsd
+systemctl enable cups
+systemctl start cups
+
+# Добавление сетевого IPP-принтера
+lpadmin -p NetworkPrinter -E -v ipp://192.168.20.50/ipp/print -m everywhere
+
+# Проверка
+lpstat -p -d
+
+# Печать тестовой страницы
+lp -o media=A4 /usr/share/cups/data/testprint
+
+# Или печать текстового файла
+echo "Test page" > test.txt
+lp -d NetworkPrinter test.txt
+
+# Проверка очереди
+lpq</code></pre>
+<p><b>Критерии:</b> 4 балла — полная конфигурация с проверкой; 3 балла — с мелкими ошибками; 2 балла — частичное; 1 балл — минимальное; 0 баллов — неверное.</p>
+</div>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../assessment/pa_07_cups.html">← Задания ПА</a> | <a href="../lectures/lecture_07_cups.html">Лекция 7</a>
+</div>
+
+</body>
+</html>

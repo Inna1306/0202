@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №8. Сервер Samba. Клиент и автомонтирование</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .alt { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 10px 15px; margin: 10px 0; }
+  .astra { background: #e3f2fd; border-left: 4px solid #2196f3; padding: 10px 15px; margin: 10px 0; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; }
+  th { background: #1a4d7a; color: white; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../lectures/lecture_03_fs.html">← Лекция 3</a> | <a href="../labs/lab_09_nfs.html">ЛР №9 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №8<br>Сервер Samba. Клиент и автомонтирование</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>2 часа</td><td>Альт Линукс / Астра Линукс 1.8</td><td>2 ВМ: server, client</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Научиться устанавливать Samba, настраивать общие ресурсы, создавать пользователей Samba, подключаться с Linux-клиента и настраивать автомонтирование через fstab.</p>
+
+<h2>🖥 Схема стенда</h2>
+<table>
+<tr><th>ВМ</th><th>Роль</th><th>IP</th><th>ОС</th></tr>
+<tr><td>samba-server</td><td>Сервер Samba</td><td>192.168.20.1</td><td>Альт / Астра</td></tr>
+<tr><td>client</td><td>Клиент Linux</td><td>192.168.20.20</td><td>Альт / Астра</td></tr>
+</table>
+
+<div class="warn">
+<b>⚠️ Перед началом работы:</b><br>
+1. Создайте snapshot обеих ВМ.<br>
+2. Убедитесь, что ВМ видят друг друга: <code>ping 192.168.20.20</code>.
+</div>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Установка Samba (15 мин)</h3>
+
+<div class="alt">
+<b>🟢 Альт Линукс:</b>
+<pre><code>su -
+apt-get update
+apt-get install samba samba-client cifs-utils
+systemctl enable smb nmb
+systemctl start smb nmb</code></pre>
+</div>
+
+<div class="astra">
+<b>🔵 Астра Линукс 1.8:</b>
+<pre><code>su -
+apt update
+apt install samba smbclient cifs-utils
+systemctl enable smbd nmbd
+systemctl start smbd nmbd</code></pre>
+</div>
+</div>
+
+<div class="task">
+<h3>Задание 2. Настройка сервера (30 мин)</h3>
+
+<p>Создайте резервную копию конфигурации:</p>
+<pre><code>cp /etc/samba/smb.conf /etc/samba/smb.conf.bak</code></pre>
+
+<p>Отредактируйте <code>/etc/samba/smb.conf</code>:</p>
+<pre><code>[global]
+    workgroup = COLLEGE
+    server string = Samba Server %v
+    security = user
+    passdb backend = tdbsam
+    map to guest = bad user
+
+[shared]
+    path = /srv/samba/shared
+    browseable = yes
+    read only = no
+    valid users = @smbusers
+    create mask = 0664
+    directory mask = 0775
+    force group = smbusers
+
+[student]
+    path = /home/%U
+    browseable = no
+    read only = no
+    valid users = %U
+    create mask = 0600
+    directory mask = 0700</code></pre>
+
+<p>Создайте группу и каталог:</p>
+<pre><code>groupadd smbusers
+mkdir -p /srv/samba/shared
+chown root:smbusers /srv/samba/shared
+chmod 2775 /srv/samba/shared</code></pre>
+
+<p>Создайте пользователя Samba:</p>
+<pre><code>useradd -s /sbin/nologin student1
+smbpasswd -a student1
+# Введите пароль: P@ssw0rd</code></pre>
+
+<p>Проверьте конфигурацию и перезапустите:</p>
+<pre><code>testparm
+systemctl restart smb nmb</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 3. Настройка клиента (20 мин)</h3>
+
+<p>На клиентской ВМ установите пакеты:</p>
+<pre><code>apt-get install cifs-utils smbclient</code></pre>
+
+<p>Проверьте доступные ресурсы:</p>
+<pre><code>smbclient -L //192.168.20.1 -U student1</code></pre>
+
+<p>Смонтируйте ресурс:</p>
+<pre><code>mkdir -p /mnt/samba
+mount -t cifs //192.168.20.1/shared /mnt/samba -o username=student1
+df -h
+ls -la /mnt/samba</code></pre>
+
+<p>Создайте тестовый файл:</p>
+<pre><code>echo "Test from client" > /mnt/samba/test.txt
+ls -la /mnt/samba/</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 4. Автомонтирование через fstab (15 мин)</h3>
+
+<p>Создайте файл учётных данных:</p>
+<pre><code>nano /etc/cifs-credentials</code></pre>
+
+<p>Содержимое:</p>
+<pre><code>username=student1
+password=P@ssw0rd</code></pre>
+
+<p>Установите права:</p>
+<pre><code>chmod 600 /etc/cifs-credentials</code></pre>
+
+<p>Добавьте в <code>/etc/fstab</code>:</p>
+<pre><code>//192.168.20.1/shared  /mnt/samba  cifs  credentials=/etc/cifs-credentials,iocharset=utf8,file_mode=0775,dir_mode=0775  0  0</code></pre>
+
+<p>Проверьте монтирование:</p>
+<pre><code>umount /mnt/samba
+mount -a
+df -h | grep samba</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 5. Проверка с Windows-клиента (20 мин)</h3>
+
+<p>Если есть Windows-машина в сети:</p>
+<ol>
+<li>Откройте проводник Windows</li>
+<li>В адресной строке введите: <code>\\192.168.20.1\shared</code></li>
+<li>Введите учётные данные: student1 / P@ssw0rd</li>
+<li>Создайте файл и проверьте его видимость на Linux-клиенте</li>
+</ol>
+
+<p>Альтернативно — через «Подключить сетевой диск».</p>
+</div>
+
+<div class="task">
+<h3>Задание 6. Мониторинг через tcpdump (20 мин)</h3>
+
+<p>На сервере запустите перехват SMB-трафика:</p>
+<pre><code>tcpdump -i eth1 -n host 192.168.20.20 and port 445</code></pre>
+
+<p>На клиенте выполните операции с файлами и проанализируйте трафик.</p>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Какие уровни безопасности поддерживает Samba?</li>
+<li>Для чего нужна директива <code>passdb backend</code>?</li>
+<li>Чем отличается browseable = yes от no?</li>
+<li>Как создать пользователя Samba?</li>
+<li>Для чего нужен файл <code>/etc/cifs-credentials</code>?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист</li>
+<li>Цель работы</li>
+<li>Схема стенда</li>
+<li>Ход работы с командами и скриншотами</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../lectures/lecture_03_fs.html">← Лекция 3</a> | <a href="../labs/lab_09_nfs.html">ЛР №9 →</a> | <a href="../tests/test_03_fs.html">Тест №3 →</a>
+</div>
+
+</body>
+</html>

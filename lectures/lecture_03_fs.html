@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Лекция 3. Сетевые файловые системы и протоколы</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .note { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .important { background: #f8d7da; border-left: 4px solid #dc3545; padding: 10px 15px; margin: 15px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; text-align: left; }
+  th { background: #1a4d7a; color: white; }
+  tr:nth-child(even) { background: #f5f7fa; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../labs/lab_08_samba.html">Следующая: ЛР №8 →</a>
+</div>
+
+<h1>📖 Лекция 3. Сетевые файловые системы и протоколы</h1>
+<p><b>Дисциплина:</b> МДК.02.02 «Программное обеспечение компьютерных сетей»<br>
+<b>Тема 2.3:</b> Службы NFS, SMB, rsync, FTP<br>
+<b>Продолжительность:</b> 2 часа<br>
+<b>Преподаватель:</b> Соловцева И.А.</p>
+
+<h2>1. Понятие сетевой файловой системы</h2>
+
+<h3>1.1. Определение и назначение</h3>
+<p><b>Сетевая файловая система</b> — технология, позволяющая предоставлять доступ к файлам и каталогам, расположенным на удалённом сервере, через локальную сеть. Клиент работает с удалёнными файлами так, как если бы они находились на его собственном диске.</p>
+
+<p><b>Преимущества сетевых ФС:</b></p>
+<ul>
+<li>Централизованное хранение данных</li>
+<li>Совместный доступ к файлам</li>
+<li>Упрощённое резервное копирование</li>
+<li>Экономия дискового пространства клиентов</li>
+<li>Управление правами доступа</li>
+</ul>
+
+<p><b>Недостатки:</b></p>
+<ul>
+<li>Зависимость от доступности сервера</li>
+<li>Нагрузка на сеть</li>
+<li>Сложность настройки</li>
+<li>Вопросы безопасности</li>
+</ul>
+
+<h3>1.2. Основные протоколы</h3>
+<table>
+<tr><th>Протокол</th><th>Назначение</th><th>Особенности</th></tr>
+<tr><td><b>NFS</b></td><td>Сетевая файловая система UNIX</td><td>Интеграция с ядром Linux, высокая производительность</td></tr>
+<tr><td><b>SMB/CIFS</b></td><td>Сетевая файловая система Windows</td><td>Совместимость с Windows, поддержка ACL</td></tr>
+<tr><td><b>FTP</b></td><td>Передача файлов</td><td>Простой протокол, не является ФС</td></tr>
+<tr><td><b>WebDAV</b></td><td>Расширение HTTP</td><td>Работа через веб-протокол</td></tr>
+</table>
+
+<h2>2. NFS (Network File System)</h2>
+
+<h3>2.1. История и версии</h3>
+<p><b>NFS</b> — протокол, разработанный Sun Microsystems в 1984 году. Текущие версии:</p>
+<ul>
+<li><b>NFSv3</b> — классическая версия, Stateless, UDP/TCP</li>
+<li><b>NFSv4</b> — Stateful, только TCP, поддержка ACL, Kerberos</li>
+<li><b>NFSv4.1</b> — расширение pNFS для параллельного доступа</li>
+<li><b>NFSv4.2</b> — копирование на стороне сервера, sparse files</li>
+</ul>
+
+<h3>2.2. Архитектура NFS</h3>
+<p>NFS состоит из нескольких компонентов:</p>
+<ul>
+<li><b>rpcbind</b> — служба преобразования RPC-номеров в порты</li>
+<li><b>nfsd</b> — основной демон NFS-сервера</li>
+<li><b>mountd</b> — служба монтирования</li>
+<li><b>statd</b> — служба блокировок (NLM)</li>
+<li><b>idmapd</b> — преобразование имён пользователей (NFSv4)</li>
+</ul>
+
+<h3>2.3. Конфигурация сервера</h3>
+<p>Основной файл конфигурации: <code>/etc/exports</code></p>
+<pre><code># Синтаксис:
+# /путь клиент(опции)
+
+/srv/nfs/shared  192.168.20.0/24(rw,sync,no_subtree_check)
+/srv/nfs/ro      192.168.20.0/24(ro,sync)
+/srv/nfs/secure  192.168.20.5(rw,sync,no_root_squash)</code></pre>
+
+<h3>2.4. Опции экспорта NFS</h3>
+<table>
+<tr><th>Опция</th><th>Назначение</th></tr>
+<tr><td><code>rw</code> / <code>ro</code></td><td>Чтение/запись или только чтение</td></tr>
+<tr><td><code>sync</code> / <code>async</code></td><td>Синхронная/асинхронная запись</td></tr>
+<tr><td><code>root_squash</code></td><td>Преобразовать root в nobody (по умолчанию)</td></tr>
+<tr><td><code>no_root_squash</code></td><td>Сохранить права root</td></tr>
+<tr><td><code>all_squash</code></td><td>Преобразовать всех в anonymous</td></tr>
+<tr><td><code>anonuid/anongid</code></td><td>UID/GID для anonymous</td></tr>
+<tr><td><code>subtree_check</code></td><td>Проверять подкаталоги</td></tr>
+<tr><td><code>no_subtree_check</code></td><td>Не проверять подкаталоги (быстрее)</td></tr>
+</table>
+
+<h3>2.5. Управление экспортом</h3>
+<pre><code>exportfs -arv          # Применить все изменения
+exportfs -u /путь      # Отменить экспорт
+showmount -e localhost # Показать экспорты
+cat /var/lib/nfs/etab  # Текущие экспорты</code></pre>
+
+<h3>2.6. Монтирование NFS</h3>
+<pre><code># Ручное монтирование
+mount -t nfs 192.168.20.1:/srv/nfs/shared /mnt/nfs
+
+# Через /etc/fstab
+192.168.20.1:/srv/nfs/shared  /mnt/nfs  nfs  defaults,_netdev  0  0
+
+# Автомонтирование через autofs
+# /etc/auto.master
+/mnt/nfs  /etc/auto.nfs
+
+# /etc/auto.nfs
+shared  -fstype=nfs,rw  192.168.20.1:/srv/nfs/shared</code></pre>
+
+<h2>3. SMB/CIFS и Samba</h2>
+
+<h3>3.1. История и назначение</h3>
+<p><b>SMB (Server Message Block)</b> — сетевой протокол, разработанный IBM и развитый Microsoft. <b>CIFS (Common Internet File System)</b> — публичная версия SMB. Samba — свободная реализация SMB/CIFS для UNIX-систем.</p>
+
+<p><b>Возможности Samba:</b></p>
+<ul>
+<li>Файловый сервер для Windows-клиентов</li>
+<li>Сервер печати</li>
+<li>Контроллер домена (NT4-стиль и AD)</li>
+<li>WINS-сервер</li>
+<li>Интеграция с Active Directory</li>
+</ul>
+
+<h3>3.2. Уровни безопасности</h3>
+<table>
+<tr><th>Уровень</th><th>Описание</th></tr>
+<tr><td><code>share</code></td><td>Пароль на ресурс (устарел)</td></tr>
+<tr><td><code>user</code></td><td>Пароль на пользователя (по умолчанию)</td></tr>
+<tr><td><code>domain</code></td><td>Аутентификация через NT-домен</td></tr>
+<tr><td><code>ads</code></td><td>Аутентификация через Active Directory</td></tr>
+<tr><td><code>server</code></td><td>Аутентификация через другой SMB-сервер</td></tr>
+</table>
+
+<h3>3.3. Конфигурация Samba</h3>
+<p>Основной файл: <code>/etc/samba/smb.conf</code></p>
+<pre><code>[global]
+    workgroup = COLLEGE
+    server string = Samba Server
+    security = user
+    passdb backend = tdbsam
+
+[shared]
+    path = /srv/samba/shared
+    browseable = yes
+    read only = no
+    valid users = @smbusers
+    create mask = 0664
+    directory mask = 0775
+
+[student]
+    path = /home/%U
+    browseable = no
+    read only = no
+    valid users = %U</code></pre>
+
+<h3>3.4. Управление пользователями Samba</h3>
+<pre><code># Создание пользователя
+useradd -s /sbin/nologin student1
+smbpasswd -a student1
+
+# Управление через pdbedit
+pdbedit -L                  # Список пользователей
+pdbedit -a -u student1      # Добавить
+pdbedit -x student1         # Удалить
+pdbedit -Lv student1        # Подробная информация</code></pre>
+
+<h3>3.5. Монтирование SMB на клиенте</h3>
+<pre><code># Ручное монтирование
+mount -t cifs //192.168.20.1/shared /mnt/samba -o username=student1
+
+# Через /etc/fstab
+//192.168.20.1/shared  /mnt/samba  cifs  credentials=/etc/cifs-credentials,iocharset=utf8  0  0
+
+# Файл учётных данных /etc/cifs-credentials
+username=student1
+password=P@ssw0rd
+chmod 600 /etc/cifs-credentials</code></pre>
+
+<h2>4. Протокол FTP</h2>
+
+<h3>4.1. Назначение и особенности</h3>
+<p><b>FTP (File Transfer Protocol)</b> — протокол передачи файлов, не являющийся файловой системой. Используется для:</p>
+<ul>
+<li>Передачи больших файлов</li>
+<li>Публикации веб-сайтов</li>
+<li>Обмена файлами между системами</li>
+</ul>
+
+<h3>4.2. Режимы FTP</h3>
+<table>
+<tr><th>Режим</th><th>Описание</th><th>Применение</th></tr>
+<tr><td><b>Active</b></td><td>Сервер подключается к клиенту для данных</td><td>Устаревший, проблемы с NAT</td></tr>
+<tr><td><b>Passive</b></td><td>Клиент подключается к серверу для данных</td><td>Современный стандарт</td></tr>
+</table>
+
+<div class="note">
+<b>Порты FTP:</b><br>
+• 21/tcp — управляющее соединение (команды)<br>
+• 20/tcp — данные в active-режиме<br>
+• 30000-30100/tcp — данные в passive-режиме (настраивается)
+</div>
+
+<h3>4.3. Серверы FTP</h3>
+<table>
+<tr><th>Сервер</th><th>Особенности</th></tr>
+<tr><td><b>vsftpd</b></td><td>Very Secure FTP Daemon, минималистичный, безопасный</td></tr>
+<tr><td><b>proftpd</b></td><td>Гибкая конфигурация, похож на Apache</td></tr>
+<tr><td><b>pure-ftpd</b></td><td>Простой, поддержка виртуальных пользователей</td></tr>
+</table>
+
+<h3>4.4. Конфигурация vsftpd</h3>
+<p>Основной файл: <code>/etc/vsftpd.conf</code></p>
+<pre><code>anonymous_enable=NO
+local_enable=YES
+write_enable=YES
+local_umask=022
+chroot_local_user=YES
+allow_writeable_chroot=YES
+pasv_enable=YES
+pasv_min_port=30000
+pasv_max_port=30100</code></pre>
+
+<h3>4.5. Клиенты FTP</h3>
+<pre><code># Консольные клиенты
+ftp 192.168.20.1
+lftp ftpuser@192.168.20.1
+
+# Монтирование FTP как файловой системы
+apt-get install curlftpfs
+curlftpfs ftpuser:P@ssw0rd@192.168.20.1 /mnt/ftp</code></pre>
+
+<h2>5. Утилита rsync</h2>
+
+<h3>5.1. Назначение</h3>
+<p><b>rsync</b> — утилита для синхронизации файлов и каталогов. Использует <b>алгоритм дельта-кодирования</b>: передаёт только изменённые части файлов, что экономит трафик и время.</p>
+
+<p><b>Возможности rsync:</b></p>
+<ul>
+<li>Локальная и удалённая синхронизация</li>
+<li>Инкрементальное копирование</li>
+<li>Сжатие данных при передаче</li>
+<li>Сохранение прав, владельцев, временных меток</li>
+<li>Работа через SSH или собственный демон</li>
+</ul>
+
+<h3>5.2. Основные параметры</h3>
+<table>
+<tr><th>Параметр</th><th>Назначение</th></tr>
+<tr><td><code>-a</code></td><td>Архивный режим (рекурсия, права, владельцы, время)</td></tr>
+<tr><td><code>-v</code></td><td>Подробный вывод</td></tr>
+<tr><td><code>-z</code></td><td>Сжатие при передаче</td></tr>
+<tr><td><code>-h</code></td><td>Читаемый размер файлов</td></tr>
+<tr><td><code>--delete</code></td><td>Удалять файлы в приёмнике, отсутствующие в источнике</td></tr>
+<tr><td><code>--exclude</code></td><td>Исключить файлы по шаблону</td></tr>
+<tr><td><code>-e ssh</code></td><td>Использовать SSH для передачи</td></tr>
+<tr><td><code>--password-file</code></td><td>Файл с паролем для rsync-демона</td></tr>
+</table>
+
+<h3>5.3. Режимы работы rsync</h3>
+<pre><code># Локальная синхронизация
+rsync -avh /src/ /dst/
+
+# Удалённая через SSH
+rsync -avhz -e ssh /src/ user@host:/dst/
+
+# Через rsync-демон
+rsync -avh rsync://user@host/module /local/</code></pre>
+
+<h3>5.4. Конфигурация rsync-демона</h3>
+<p>Файл: <code>/etc/rsyncd.conf</code></p>
+<pre><code>[backup]
+    path = /srv/rsync/backup
+    comment = Backup directory
+    read only = no
+    auth users = backupuser
+    secrets file = /etc/rsyncd.secrets</code></pre>
+
+<p>Файл учётных данных: <code>/etc/rsyncd.secrets</code></p>
+<pre><code>backupuser:P@ssw0rd
+chmod 600 /etc/rsyncd.secrets</code></pre>
+
+<h3>5.5. Автоматизация через cron</h3>
+<pre><code># Скрипт /usr/local/bin/backup.sh
+#!/bin/bash
+LOG=/var/log/backup.log
+rsync -avhz --delete --password-file=/etc/rsync.pass \
+    /etc/ rsync://backupuser@192.168.20.1/backup/etc/ >> $LOG 2>&1
+echo "$(date): Backup completed" >> $LOG
+
+# Задача cron
+crontab -e
+0 2 * * * /usr/local/bin/backup.sh</code></pre>
+
+<h2>6. Межсетевой экран для файловых служб</h2>
+
+<h3>6.1. Необходимые порты</h3>
+<table>
+<tr><th>Служба</th><th>Порты</th></tr>
+<tr><td>NFS</td><td>111/tcp, 111/udp, 2049/tcp, 2049/udp</td></tr>
+<tr><td>SMB</td><td>137-139/tcp, 137-139/udp, 445/tcp</td></tr>
+<tr><td>FTP</td><td>21/tcp, 30000-30100/tcp (passive)</td></tr>
+<tr><td>rsync</td><td>873/tcp</td></tr>
+</table>
+
+<h3>6.2. Настройка firewall</h3>
+<pre><code># NFS
+firewall-cmd --permanent --add-service=nfs
+firewall-cmd --permanent --add-service=rpc-bind
+firewall-cmd --permanent --add-service=mountd
+
+# SMB
+firewall-cmd --permanent --add-service=samba
+
+# FTP
+firewall-cmd --permanent --add-service=ftp
+firewall-cmd --permanent --add-port=30000-30100/tcp
+
+# rsync
+firewall-cmd --permanent --add-service=rsyncd
+
+firewall-cmd --reload</code></pre>
+
+<h2>7. Ключевые термины</h2>
+<p><b>NFS</b> — сетевая файловая система UNIX. <b>SMB/CIFS</b> — сетевая файловая система Windows. <b>Samba</b> — реализация SMB для Linux. <b>FTP</b> — протокол передачи файлов. <b>rsync</b> — утилита синхронизации. <b>exports</b> — файл конфигурации NFS. <b>fstab</b> — таблица файловых систем. <b>autofs</b> — служба автомонтирования. <b>vsftpd</b> — безопасный FTP-сервер. <b>curlftpfs</b> — монтирование FTP через FUSE.</p>
+
+<h2>📝 Вопросы для самопроверки</h2>
+<ol>
+<li>Чем отличается NFS от SMB?</li>
+<li>Какие опции экспорта NFS вы знаете?</li>
+<li>Для чего нужна директива <code>chroot_local_user</code> в vsftpd?</li>
+<li>Как работает алгоритм rsync?</li>
+<li>Какие порты используются для SMB?</li>
+<li>Как настроить автомонтирование NFS?</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../labs/lab_08_samba.html">Следующая: ЛР №8 →</a> | <a href="../tests/test_03_fs.html">Пройти тест →</a>
+</div>
+
+</body>
+</html>

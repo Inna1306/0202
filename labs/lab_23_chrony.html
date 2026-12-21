@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №23. Сервер и клиент chrony</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; }
+  th { background: #1a4d7a; color: white; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../lectures/lecture_08_chrony.html">← Лекция 8</a> | <a href="../tests/test_08_chrony.html">Тест №8 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №23<br>Сервер и клиент chrony</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>2 часа</td><td>Альт Линукс / Астра Линукс 1.8</td><td>2 ВМ: time-server, client</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Научиться настраивать сервер времени chrony, подключать к нему клиентов, диагностировать синхронизацию и анализировать работу службы через chronyc.</p>
+
+<h2>🖥 Схема стенда</h2>
+<table>
+<tr><th>ВМ</th><th>Роль</th><th>IP</th></tr>
+<tr><td>time-server</td><td>Сервер времени (стратум 3)</td><td>192.168.20.1</td></tr>
+<tr><td>client</td><td>Клиент chrony</td><td>192.168.20.20</td></tr>
+</table>
+
+<div class="warn">
+<b>⚠️ Перед началом работы:</b><br>
+1. Создайте snapshot обеих ВМ.<br>
+2. Убедитесь, что ВМ видят друг друга.<br>
+3. Проверьте, что на time-server есть доступ в интернет для синхронизации с публичными NTP-серверами.
+</div>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Установка chrony (15 мин)</h3>
+<p>На обеих ВМ:</p>
+<pre><code>su -
+apt-get install chrony
+systemctl enable chronyd
+systemctl start chronyd
+systemctl status chronyd</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 2. Настройка сервера времени (30 мин)</h3>
+<p>Откройте <code>/etc/chrony/chrony.conf</code> на time-server:</p>
+<pre><code>nano /etc/chrony/chrony.conf</code></pre>
+
+<p>Содержимое:</p>
+<pre><code># Источники времени
+pool ru.pool.ntp.org iburst
+server ntp1.stratum1.ru iburst
+server ntp2.stratum1.ru iburst
+
+# Разрешить доступ клиентам из локальной сети
+allow 192.168.20.0/24
+
+# Локальные часы как резерв (стратум 10)
+local stratum 10
+
+# Быстрая синхронизация при запуске
+makestep 1.0 3
+rtcsync
+
+# Каталог для логов
+logdir /var/log/chrony</code></pre>
+
+<p>Перезапустите chronyd:</p>
+<pre><code>systemctl restart chronyd</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 3. Настройка клиента (20 мин)</h3>
+<p>Откройте <code>/etc/chrony/chrony.conf</code> на клиенте:</p>
+<pre><code>nano /etc/chrony/chrony.conf</code></pre>
+
+<p>Содержимое:</p>
+<pre><code># Указать только наш сервер времени
+server 192.168.20.1 iburst
+
+# Быстрая синхронизация
+makestep 1.0 3
+rtcsync</code></pre>
+
+<p>Перезапустите chronyd:</p>
+<pre><code>systemctl restart chronyd</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 4. Проверка синхронизации (30 мин)</h3>
+<p>На сервере выполните:</p>
+<pre><code>chronyc sources -v
+chronyc tracking
+chronyc sourcestats
+chronyc activity</code></pre>
+
+<p>На клиенте выполните:</p>
+<pre><code>chronyc sources -v
+chronyc tracking</code></pre>
+
+<p><b>Обратите внимание:</b></p>
+<ul>
+<li>На сервере должен быть источник со звёздочкой <code>^*</code></li>
+<li>На клиенте источник <code>192.168.20.1</code> должен быть доступен</li>
+<li>Стратум клиента должен быть на 1 больше, чем у сервера</li>
+</ul>
+</div>
+
+<div class="task">
+<h3>Задание 5. Настройка firewall (15 мин)</h3>
+<p>На time-server откройте порт NTP:</p>
+<pre><code>firewall-cmd --permanent --add-service=ntp
+firewall-cmd --reload
+firewall-cmd --list-all</code></pre>
+
+<p>Если firewall-cmd недоступен:</p>
+<pre><code>iptables -A INPUT -p udp --dport 123 -j ACCEPT</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 6. Тестирование рассинхронизации (20 мин)</h3>
+<p>На клиенте искусственно сбейте время:</p>
+<pre><code>date -s "2026-01-01 12:00:00"
+date</code></pre>
+
+<p>Выполните принудительную подстройку:</p>
+<pre><code>chronyc makestep
+chronyc tracking</code></pre>
+
+<p>Проверьте, что время восстановилось:</p>
+<pre><code>date</code></pre>
+
+<p>Посмотрите список клиентов на сервере:</p>
+<pre><code>chronyc clients</code></pre>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Что такое стратум NTP?</li>
+<li>Чем chrony лучше ntpd?</li>
+<li>Для чего нужна директива <code>local</code>?</li>
+<li>Что означает <code>^*</code> в выводе chronyc sources?</li>
+<li>Как проверить синхронизацию времени?</li>
+<li>Какой порт использует NTP?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист</li>
+<li>Цель работы</li>
+<li>Схема стенда</li>
+<li>Ход работы с командами и скриншотами</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../lectures/lecture_08_chrony.html">← Лекция 8</a> | <a href="../tests/test_08_chrony.html">Тест №8 →</a> | <a href="../assessment/pa_08_chrony.html">Промежуточная аттестация →</a>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №19. SSH-аутентификация по ключевой паре</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_18_nginx_https.html">← ЛР №18</a> | <a href="../tests/test_06_pki.html">Тест №6 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №19<br>SSH-аутентификация по ключевой паре</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>1 час</td><td>Альт Линукс / Астра Линукс 1.8</td><td>2 ВМ: client, server</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Научиться генерировать SSH-ключи, настраивать аутентификацию по ключам, использовать ssh-agent и автоматизировать задачи через SSH.</p>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Генерация ключевой пары (15 мин)</h3>
+
+<p>На клиентской ВМ сгенерируйте ключ Ed25519:</p>
+<pre><code>ssh-keygen -t ed25519 -C "student@college.local"
+# Путь: /home/student/.ssh/id_ed25519
+# Passphrase: оставьте пустой или введите P@ssw0rd</code></pre>
+
+<p>Или RSA 4096 бит:</p>
+<pre><code>ssh-keygen -t rsa -b 4096 -C "student@college.local"</code></pre>
+
+<p>Проверьте созданные файлы:</p>
+<pre><code>ls -la ~/.ssh/
+cat ~/.ssh/id_ed25519.pub</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 2. Копирование ключа на сервер (10 мин)</h3>
+
+<p>Скопируйте публичный ключ на сервер:</p>
+<pre><code>ssh-copy-id student@192.168.20.1</code></pre>
+
+<p>Или вручную:</p>
+<pre><code>cat ~/.ssh/id_ed25519.pub | ssh student@192.168.20.1 \
+    "mkdir -p ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys"</code></pre>
+
+<p>Проверьте подключение без пароля:</p>
+<pre><code>ssh student@192.168.20.1
+hostname</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 3. Настройка sshd для ключевой аутентификации (15 мин)</h3>
+
+<p>На сервере отредактируйте <code>/etc/ssh/sshd_config</code>:</p>
+<pre><code>nano /etc/ssh/sshd_config</code></pre>
+
+<p>Измените параметры:</p>
+<pre><code>PubkeyAuthentication yes
+PasswordAuthentication no
+PermitRootLogin prohibit-password
+ChallengeResponseAuthentication no
+UsePAM yes</code></pre>
+
+<p>Перезапустите sshd:</p>
+<pre><code>systemctl reload sshd</code></pre>
+
+<p>Проверьте, что парольная аутентификация отключена:</p>
+<pre><code>ssh student@192.168.20.1
+# Должно подключиться по ключу без пароля</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 4. Автоматизация через ssh-agent (20 мин)</h3>
+
+<p>Запустите ssh-agent:</p>
+<pre><code>eval $(ssh-agent)</code></pre>
+
+<p>Добавьте ключ:</p>
+<pre><code>ssh-add ~/.ssh/id_ed25519
+# Введите passphrase, если установлен</code></pre>
+
+<p>Проверьте список ключей:</p>
+<pre><code>ssh-add -l</code></pre>
+
+<p>Подключитесь к серверу:</p>
+<pre><code>ssh student@192.168.20.1 "hostname; uptime"</code></pre>
+
+<p>Создайте скрипт для массового выполнения:</p>
+<pre><code>nano /usr/local/bin/remote-update.sh</code></pre>
+
+<p>Содержимое:</p>
+<pre><code>#!/bin/bash
+HOSTS="server1 server2 server3"
+
+for host in $HOSTS; do
+    echo "=== $host ==="
+    ssh student@$host "apt-get update && apt-get upgrade -y"
+    if [ $? -eq 0 ]; then
+        echo "[$(date)] $host: OK" &gt;&gt; /var/log/remote-update.log
+    else
+        echo "[$(date)] $host: FAILED" &gt;&gt; /var/log/remote-update.log
+    fi
+done</code></pre>
+
+<p>Сделайте скрипт исполняемым:</p>
+<pre><code>chmod +x /usr/local/bin/remote-update.sh</code></pre>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Какие алгоритмы SSH-ключей вы знаете?</li>
+<li>Чем отличается Ed25519 от RSA?</li>
+<li>Для чего нужен ssh-agent?</li>
+<li>Как отключить парольную аутентификацию в sshd?</li>
+<li>Как автоматизировать выполнение команд на нескольких серверах?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист</li>
+<li>Цель работы</li>
+<li>Ход работы с командами и скриншотами</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_18_nginx_https.html">← ЛР №18</a> | <a href="../tests/test_06_pki.html">Тест №6 →</a> | <a href="../assessment/pa_06_pki.html">Промежуточная аттестация →</a>
+</div>
+
+</body>
+</html>

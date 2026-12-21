@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Лекция 1. Протокол DNS. Служба BIND</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .note { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .important { background: #f8d7da; border-left: 4px solid #dc3545; padding: 10px 15px; margin: 15px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; text-align: left; }
+  th { background: #1a4d7a; color: white; }
+  tr:nth-child(even) { background: #f5f7fa; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../labs/lab_01_bind.html">Следующая: ЛР №1 →</a>
+</div>
+
+<h1>📖 Лекция 1. Протокол DNS. Служба BIND</h1>
+<p><b>Дисциплина:</b> МДК.02.02 «Программное обеспечение компьютерных сетей»<br>
+<b>Тема 2.1:</b> Установка и настройка службы BIND<br>
+<b>Продолжительность:</b> 2 часа<br>
+<b>Преподаватель:</b> Соловцева И.А.</p>
+
+<h2>1. Протокол DNS (Domain Name System)</h2>
+
+<h3>1.1. Назначение DNS в сети</h3>
+<p><b>DNS (Domain Name System)</b> — распределённая иерархическая система именования компьютеров, сетевых служб и других ресурсов в сети Интернет или локальной сети. DNS преобразует удобные для человека доменные имена (например, <code>www.college.local</code>) в IP-адреса (например, <code>192.168.10.10</code>), необходимые для работы сетевых протоколов.</p>
+
+<p><b>Основные функции DNS:</b></p>
+<ul>
+<li>Трансляция доменных имён в IP-адреса (прямое разрешение)</li>
+<li>Трансляция IP-адресов в доменные имена (обратное разрешение)</li>
+<li>Хранение информации о почтовых серверах (MX-записи)</li>
+<li>Поддержка служебных записей (SRV, TXT, SPF, DKIM)</li>
+<li>Распределение нагрузки (несколько A-записей для одного имени)</li>
+</ul>
+
+<div class="note">
+<b>Аналогия:</b> DNS работает как телефонная книга Интернета. Вы знаете имя абонента, а DNS находит его «номер» — IP-адрес.
+</div>
+
+<h3>1.2. Иерархия доменных имён</h3>
+<p>Пространство имён DNS имеет древовидную структуру:</p>
+<pre>
+           .  (корневая зона)
+         / | \
+       ru  com  org
+      / |     |
+  college  ya   wikipedia
+    |
+   www
+</pre>
+
+<p><b>Уровни иерархии:</b></p>
+<table>
+<tr><th>Уровень</th><th>Пример</th><th>Описание</th></tr>
+<tr><td>Корневая зона</td><td><code>.</code> (точка)</td><td>13 групп корневых серверов (a.root-servers.net — m.root-servers.net)</td></tr>
+<tr><td>Верхнего уровня (TLD)</td><td><code>ru</code>, <code>com</code>, <code>org</code></td><td>Национальные (.ru, .de) и общие (.com, .net)</td></tr>
+<tr><td>Второго уровня</td><td><code>college.local</code></td><td>Регистрируются через регистраторов</td></tr>
+<tr><td>Третьего уровня</td><td><code>www.college.local</code></td><td>Узлы внутри домена</td></tr>
+</table>
+
+<h3>1.3. Пространства имён</h3>
+<p><b>Flat name (плоское имя)</b> — простое имя без структуры (например, <code>WORKGROUP\pc01</code> в NetBIOS). Используется в небольших сетях.</p>
+<p><b>DNS</b> — иерархическое пространство имён с точечной нотацией. Полное доменное имя (FQDN) заканчивается точкой: <code>www.college.local.</code></p>
+
+<h3>1.4. Разрешение имён</h3>
+
+<p><b>Рекурсивный запрос</b> — клиент обращается к одному DNS-серверу, который выполняет всю работу по поиску ответа. Сервер сам обходит иерархию и возвращает клиенту окончательный результат.</p>
+
+<p><b>Итеративный запрос</b> — сервер возвращает клиенту ссылку на другой сервер, который может быть ближе к ответу. Клиент сам продолжает поиск.</p>
+
+<div class="note">
+<b>На практике:</b> клиентские резолверы используют рекурсию, а DNS-серверы между собой — итеративные запросы.
+</div>
+
+<h3>1.5. Кэширование DNS-запросов</h3>
+<p>Каждый DNS-сервер и клиентский резолвер кэширует полученные ответы на время, указанное в поле <b>TTL (Time To Live)</b> записи. Это значительно снижает нагрузку на корневые серверы и ускоряет разрешение имён.</p>
+
+<h2>2. Типы DNS-серверов</h2>
+
+<table>
+<tr><th>Тип</th><th>Назначение</th><th>Особенности</th></tr>
+<tr><td><b>Первичный (master)</b></td><td>Хранит оригинал зоны</td><td>Администратор редактирует файлы зон на этом сервере</td></tr>
+<tr><td><b>Вторичный (slave)</b></td><td>Получает копии зон с master</td><td>Обеспечивает отказоустойчивость и распределение нагрузки</td></tr>
+<tr><td><b>Кэширующий</b></td><td>Только кэширует запросы</td><td>Не имеет собственных зон, ускоряет разрешение</td></tr>
+<tr><td><b>Пересылающий (forwarding)</b></td><td>Перенаправляет запросы вышестоящему</td><td>Используется в корпоративных сетях</td></tr>
+</table>
+
+<h2>3. Типы зон и записей</h2>
+
+<h3>3.1. Типы зон</h3>
+<ul>
+<li><b>Прямая зона (forward zone)</b> — сопоставляет имя → IP (A, AAAA записи)</li>
+<li><b>Обратная зона (reverse zone)</b> — сопоставляет IP → имя (PTR записи)</li>
+<li><b>Зона-заглушка (hint zone)</b> — содержит список корневых серверов</li>
+</ul>
+
+<h3>3.2. Основные типы DNS-записей</h3>
+<table>
+<tr><th>Тип</th><th>Назначение</th><th>Пример</th></tr>
+<tr><td><b>SOA</b></td><td>Start of Authority — служебная запись зоны</td><td><code>@ IN SOA ns1.college.local. admin.college.local.</code></td></tr>
+<tr><td><b>NS</b></td><td>Name Server — указывает DNS-серверы зоны</td><td><code>@ IN NS ns1.college.local.</code></td></tr>
+<tr><td><b>A</b></td><td>Address — IPv4-адрес</td><td><code>www IN A 192.168.10.10</code></td></tr>
+<tr><td><b>AAAA</b></td><td>IPv6-адрес</td><td><code>www IN AAAA 2001:db8::1</code></td></tr>
+<tr><td><b>CNAME</b></td><td>Canonical Name — псевдоним</td><td><code>ftp IN CNAME www</code></td></tr>
+<tr><td><b>MX</b></td><td>Mail Exchange — почтовый сервер</td><td><code>@ IN MX 10 mail.college.local.</code></td></tr>
+<tr><td><b>PTR</b></td><td>Pointer — обратное разрешение</td><td><code>10 IN PTR ns1.college.local.</code></td></tr>
+<tr><td><b>TXT</b></td><td>Текстовая информация (SPF, DKIM)</td><td><code>@ IN TXT "v=spf1 mx -all"</code></td></tr>
+<tr><td><b>SRV</b></td><td>Service — указание служб</td><td><code>_ldap._tcp IN SRV 0 100 389 ldap.college.local.</code></td></tr>
+</table>
+
+<h3>3.3. Параметры SOA-записи</h3>
+<pre>
+@ IN SOA ns1.college.local. admin.college.local. (
+    2026121701  ; Serial — номер версии зоны (увеличивается при изменениях)
+    3600        ; Refresh — интервал проверки slave-сервером
+    1800        ; Retry — интервал повторных попыток при ошибке
+    604800      ; Expire — время, после которого slave перестаёт отвечать
+    86400 )     ; Minimum TTL — минимальное время кэширования
+</pre>
+
+<div class="important">
+<b>Важно!</b> Serial должен увеличиваться при каждом изменении зоны. Часто используется формат <code>YYYYMMDDNN</code>.
+</div>
+
+<h2>4. Служба BIND (Berkeley Internet Name Domain)</h2>
+
+<h3>4.1. История и версии BIND 9</h3>
+<p>BIND — самая распространённая реализация DNS-сервера. Версия BIND 9 вышла в 2000 году и содержит:</p>
+<ul>
+<li>Поддержку DNSSEC (защита от подмены ответов)</li>
+<li>Поддержку IPv6</li>
+<li>Улучшенную систему логирования</li>
+<li>Утилиту <code>rndc</code> для удалённого управления</li>
+</ul>
+
+<h3>4.2. Архитектура BIND</h3>
+<table>
+<tr><th>Компонент</th><th>Назначение</th></tr>
+<tr><td><code>named</code></td><td>Основная служба DNS-сервера (демон)</td></tr>
+<tr><td><code>rndc</code></td><td>Утилита удалённого управления named</td></tr>
+<tr><td><code>dig</code></td><td>Основной инструмент диагностики DNS</td></tr>
+<tr><td><code>nslookup</code></td><td>Устаревший, но удобный инструмент запросов</td></tr>
+<tr><td><code>host</code></td><td>Простая утилита разрешения имён</td></tr>
+</table>
+
+<h3>4.3. Основные конфигурационные файлы</h3>
+<table>
+<tr><th>Файл</th><th>Назначение</th></tr>
+<tr><td><code>/etc/named.conf</code> (Альт) / <code>/etc/bind/named.conf</code> (Астра)</td><td>Главный конфигурационный файл</td></tr>
+<tr><td><code>/var/named/</code> (Альт) / <code>/var/lib/bind/</code> (Астра)</td><td>Каталог файлов зон</td></tr>
+<tr><td><code>/etc/rndc.conf</code></td><td>Конфигурация rndc</td></tr>
+</table>
+
+<h3>4.4. Основные директивы named.conf</h3>
+<ul>
+<li><b>options</b> — глобальные параметры сервера</li>
+<li><b>zone</b> — определение зоны</li>
+<li><b>logging</b> — настройка логирования</li>
+<li><b>acl</b> — списки контроля доступа</li>
+</ul>
+
+<h3>4.5. Логирование BIND</h3>
+<p>Логи настраиваются в <code>/etc/named.conf</code> через каналы и категории. Просмотр логов:</p>
+<pre>
+journalctl -u named -f          # Альт
+journalctl -u bind9 -f          # Астра
+</pre>
+
+<h3>4.6. Утилиты диагностики</h3>
+<pre>
+dig www.college.local           # полный запрос
+dig -x 192.168.10.11            # обратный запрос
+nslookup mail.college.local     # простой запрос
+host ftp.college.local          # краткий ответ
+tcpdump -i eth0 -n port 53      # перехват DNS-трафика
+</pre>
+
+<h3>4.7. Репликация BIND</h3>
+<p><b>AXFR</b> — полная передача зоны (при первом подключении slave или при большом изменении).</p>
+<p><b>IXFR</b> — инкрементальная передача (только изменения).</p>
+<p><b>TSIG-ключи</b> — криптографическая защита передачи зон (HMAC-MD5, HMAC-SHA256).</p>
+<p><b>notify</b> — автоматическое уведомление slave-серверов об изменении зоны.</p>
+
+<h2>5. Ключевые термины</h2>
+<p><b>DNS</b> — система доменных имён. <b>BIND</b> — реализация DNS-сервера. <b>Зона</b> — часть пространства имён DNS. <b>SOA</b> — стартовая запись зоны. <b>AXFR/IXFR</b> — механизмы передачи зон. <b>dig/nslookup</b> — утилиты диагностики. <b>TSIG</b> — ключи для защиты передачи зон.</p>
+
+<h2>📝 Вопросы для самопроверки</h2>
+<ol>
+<li>Чем отличается рекурсивный запрос от итеративного?</li>
+<li>Какие поля содержит SOA-запись и для чего они нужны?</li>
+<li>Для чего нужна зона-заглушка?</li>
+<li>Как проверить корректность зоны?</li>
+<li>Чем отличается AXFR от IXFR?</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../labs/lab_01_bind.html">Следующая: ЛР №1 →</a> | <a href="../tests/test_01_dns.html">Пройти тест →</a>
+</div>
+
+</body>
+</html>

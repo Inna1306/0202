@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Промежуточная аттестация по теме 2.6 — PKI (Решения)</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .solution { background: #e8f5e9; padding: 20px; margin: 20px 0; border-radius: 8px; border-left: 5px solid #4caf50; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  .warning-box { background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 20px 0; border-radius: 5px; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; }
+  th { background: #1a4d7a; color: white; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../assessment/pa_06_pki.html">← Задания ПА</a> | <a href="../lectures/lecture_06_pki.html">Лекция 6</a>
+</div>
+
+<div class="warning-box">
+<b>⚠️ ВНИМАНИЕ:</b> Этот файл содержит решения промежуточной аттестации. Предназначен только для преподавателя. Не распространяйте среди студентов!
+</div>
+
+<h1>✅ Решения промежуточной аттестации по теме 2.6</h1>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 1</h2>
+
+<h3>Вопрос 1 (3 балла) — PKI</h3>
+<p><b>PKI (Public Key Infrastructure)</b> — инфраструктура открытых ключей, совокупность технологий для обеспечения безопасного обмена информацией с использованием криптографии с открытым ключом.</p>
+<p><b>Компоненты PKI:</b></p>
+<ul>
+<li><b>Центр сертификации (CA)</b> — удостоверяющий центр, выдающий сертификаты</li>
+<li><b>Сертификаты</b> — электронные документы, подтверждающие принадлежность открытого ключа</li>
+<li><b>Регистрационный центр (RA)</b> — проверяет заявки на сертификаты</li>
+<li><b>Хранилище сертификатов</b> — база выданных и отозванных сертификатов</li>
+<li><b>CRL</b> — список отозванных сертификатов</li>
+</ul>
+<p><b>Критерии:</b> 3 балла — полное описание всех компонентов; 2 балла — 3-4 компонента; 1 балл — 1-2 компонента; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — SSL/TLS рукопожатие</h3>
+<p><b>Этапы TLS-рукопожатия:</b></p>
+<ol>
+<li><b>Client Hello</b> — клиент отправляет поддерживаемые версии TLS, шифры, случайное число</li>
+<li><b>Server Hello</b> — сервер выбирает версию TLS, шифр, отправляет сертификат</li>
+<li><b>Certificate Verification</b> — клиент проверяет сертификат (цепочка доверия, срок действия, имя)</li>
+<li><b>Key Exchange</b> — обмен ключами (RSA, DHE, ECDHE)</li>
+<li><b>Finished</b> — обе стороны подтверждают завершение рукопожатия</li>
+<li><b>Encrypted Communication</b> — обмен данными через симметричное шифрование</li>
+</ol>
+<p><b>Критерии:</b> 3 балла — полное описание всех этапов; 2 балла — с неточностями; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<pre><code># Установка easy-rsa
+apt-get install easy-rsa
+make-cadir /etc/openvpn/easy-rsa
+cd /etc/openvpn/easy-rsa
+
+# Настройка vars
+nano vars
+# set_var EASYRSA_REQ_COUNTRY "RU"
+# set_var EASYRSA_REQ_ORG "College"
+
+# Создание CA
+./easyrsa init-pki
+./easyrsa build-ca
+# Пароль CA: P@ssw0rd
+# Common Name: College Root CA
+
+# Создание серверного сертификата
+./easyrsa build-server-full apache.college.local nopass
+
+# Копирование сертификатов
+cp pki/ca.crt /etc/ssl/certs/college-ca.crt
+cp pki/issued/apache.college.local.crt /etc/ssl/certs/
+cp pki/private/apache.college.local.key /etc/ssl/private/
+chmod 600 /etc/ssl/private/apache.college.local.key
+
+# Настройка Apache
+a2enmod ssl
+nano /etc/apache2/sites-available/ssl.conf
+# &lt;VirtualHost *:443&gt;
+#     ServerName apache.college.local
+#     DocumentRoot /var/www/html
+#     SSLEngine on
+#     SSLCertificateFile /etc/ssl/certs/apache.college.local.crt
+#     SSLCertificateKeyFile /etc/ssl/private/apache.college.local.key
+#     SSLCACertificateFile /etc/ssl/certs/college-ca.crt
+# &lt;/VirtualHost&gt;
+
+a2ensite ssl
+systemctl reload apache2
+
+# Проверка
+curl -I https://apache.college.local --cacert /etc/ssl/certs/college-ca.crt</code></pre>
+<p><b>Критерии:</b> 4 балла — полная конфигурация с проверкой; 3 балла — с мелкими ошибками; 2 балла — частичное; 1 балл — минимальное; 0 баллов — неверное.</p>
+</div>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 2</h2>
+
+<h3>Вопрос 1 (3 балла) — CRL</h3>
+<p><b>CRL (Certificate Revocation List)</b> — список отозванных сертификатов. Используется для проверки, не отозван ли сертификат.</p>
+<p><b>Создание CRL:</b></p>
+<pre><code># Отзыв сертификата
+./easyrsa revoke apache.college.local
+
+# Генерация CRL
+./easyrsa gen-crl
+
+# Копирование CRL
+cp pki/crl.pem /etc/ssl/certs/
+
+# Проверка CRL
+openssl crl -in pki/crl.pem -text -noout</code></pre>
+<p><b>Использование в Apache:</b></p>
+<pre><code>SSLCARevocationFile /etc/ssl/certs/crl.pem</code></pre>
+<p><b>Критерии:</b> 3 балла — полное описание с примерами; 2 балла — описание без примеров; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — SSH-аутентификация по ключам</h3>
+<p><b>Принцип работы:</b></p>
+<ol>
+<li>Клиент генерирует пару ключей (публичный и приватный)</li>
+<li>Публичный ключ копируется на сервер в <code>~/.ssh/authorized_keys</code></li>
+<li>При подключении сервер проверяет, есть ли публичный ключ клиента</li>
+<li>Сервер отправляет клиенту challenge (случайные данные)</li>
+<li>Клиент подписывает challenge своим приватным ключом</li>
+<li>Сервер проверяет подпись публичным ключом</li>
+</ol>
+<p><b>Алгоритмы:</b></p>
+<ul>
+<li><b>Ed25519</b> — современный, быстрый, безопасный (рекомендуется)</li>
+<li><b>RSA</b> — классический, длина ключа 2048-4096 бит</li>
+<li><b>ECDSA</b> — на эллиптических кривых</li>
+</ul>
+<p><b>Критерии:</b> 3 балла — полное описание с алгоритмами; 2 балла — описание без алгоритмов; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<pre><code># Создание сертификата для Nginx
+cd /etc/openvpn/easy-rsa
+./easyrsa build-server-full nginx.college.local nopass
+
+# Копирование сертификатов
+cp pki/issued/nginx.college.local.crt /etc/ssl/certs/
+cp pki/private/nginx.college.local.key /etc/ssl/private/
+cp pki/ca.crt /etc/ssl/certs/college-ca.crt
+chmod 600 /etc/ssl/private/nginx.college.local.key
+
+# Конфигурация Nginx
+nano /etc/nginx/sites-available/ssl-proxy
+
+proxy_cache_path /var/cache/nginx levels=1:2 keys_zone=my_cache:10m;
+
+server {
+    listen 443 ssl http2;
+    server_name nginx.college.local;
+    
+    ssl_certificate /etc/ssl/certs/nginx.college.local.crt;
+    ssl_certificate_key /etc/ssl/private/nginx.college.local.key;
+    ssl_trusted_certificate /etc/ssl/certs/college-ca.crt;
+    
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Cache-Status $upstream_cache_status;
+    
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_cache my_cache;
+        proxy_cache_valid 200 60m;
+    }
+}
+
+server {
+    listen 80;
+    server_name nginx.college.local;
+    return 301 https://$host$request_uri;
+}
+
+ln -s /etc/nginx/sites-available/ssl-proxy /etc/nginx/sites-enabled/
+nginx -t
+systemctl reload nginx
+
+# Проверка
+curl -I https://nginx.college.local --cacert /etc/ssl/certs/college-ca.crt</code></pre>
+<p><b>Критерии:</b> 4 балла — полная конфигурация с проверкой; 3 балла — с мелкими ошибками; 2 балла — частичное; 1 балл — минимальное; 0 баллов — неверное.</p>
+</div>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 3</h2>
+
+<h3>Вопрос 1 (3 балла) — Симметричное vs асимметричное шифрование</h3>
+<table>
+<tr><th>Критерий</th><th>Симметричное</th><th>Асимметричное</th></tr>
+<tr><td><b>Ключи</b></td><td>Один ключ для шифрования и расшифрования</td><td>Пара ключей: открытый и закрытый</td></tr>
+<tr><td><b>Скорость</b></td><td>Высокая</td><td>Низкая (в 100-1000 раз)</td></tr>
+<tr><td><b>Распространение ключей</b></td><td>Сложное</td><td>Простое (открытый ключ публичен)</td></tr>
+<tr><td><b>Алгоритмы</b></td><td>AES, DES, 3DES, ChaCha20</td><td>RSA, DSA, ECDSA, Ed25519</td></tr>
+<tr><td><b>Применение</b></td><td>Шифрование данных</td><td>Обмен ключами, цифровые подписи</td></tr>
+</table>
+<p><b>Критерии:</b> 3 балла — полное сравнение с примерами; 2 балла — сравнение без примеров; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — CSR</h3>
+<p><b>CSR (Certificate Signing Request)</b> — запрос на выпуск сертификата. Содержит информацию о субъекте и открытый ключ.</p>
+<p><b>Создание CSR через OpenSSL:</b></p>
+<pre><code># Генерация приватного ключа
+openssl genrsa -out server.key 2048
+
+# Создание CSR
+openssl req -new -key server.key -out server.csr
+# Заполнение данных: Country, State, City, Org, CN
+
+# Просмотр CSR
+openssl req -in server.csr -text -noout</code></pre>
+<p><b>Критерии:</b> 3 балла — полное описание с примером; 2 балла — описание без примера; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<pre><code># Генерация ключевой пары
+ssh-keygen -t ed25519 -C "student@college.local"
+# Путь: /home/student/.ssh/id_ed25519
+# Passphrase: P@ssw0rd
+
+# Копирование ключа на сервер
+ssh-copy-id student@192.168.20.1
+
+# Настройка sshd на сервере
+nano /etc/ssh/sshd_config
+# PubkeyAuthentication yes
+# PasswordAuthentication no
+# PermitRootLogin prohibit-password
+
+systemctl reload sshd
+
+# Настройка ssh-agent на клиенте
+eval $(ssh-agent)
+ssh-add ~/.ssh/id_ed25519
+# Введите passphrase
+
+# Проверка
+ssh-add -l
+ssh student@192.168.20.1 "hostname"
+
+# Проверка отключения парольной аутентификации
+ssh -o PreferredAuthentications=password student@192.168.20.1
+# Должно отказать</code></pre>
+<p><b>Критерии:</b> 4 балла — полная конфигурация с проверкой; 3 балла — с мелкими ошибками; 2 балла — частичное; 1 балл — минимальное; 0 баллов — неверное.</p>
+</div>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../assessment/pa_06_pki.html">← Задания ПА</a> | <a href="../lectures/lecture_06_pki.html">Лекция 6</a>
+</div>
+
+</body>
+</html>

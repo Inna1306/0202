@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Лекция 8. Служба chrony. Понятие стратума</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .note { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .important { background: #f8d7da; border-left: 4px solid #dc3545; padding: 10px 15px; margin: 15px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; text-align: left; }
+  th { background: #1a4d7a; color: white; }
+  tr:nth-child(even) { background: #f5f7fa; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../labs/lab_23_chrony.html">Следующая: ЛР №23 →</a>
+</div>
+
+<h1>📖 Лекция 8. Служба chrony. Понятие стратума</h1>
+<p><b>Дисциплина:</b> МДК.02.02 «Программное обеспечение компьютерных сетей»<br>
+<b>Тема 2.8:</b> Сервер сетевого времени<br>
+<b>Продолжительность:</b> 1 час<br>
+<b>Преподаватель:</b> Соловцева И.А.</p>
+
+<h2>1. Протокол NTP (Network Time Protocol)</h2>
+
+<h3>1.1. Назначение синхронизации времени</h3>
+<p><b>NTP (Network Time Protocol)</b> — протокол для синхронизации часов компьютеров через сеть. Точное время критически важно для:</p>
+<ul>
+<li>Корректной работы Kerberos (допуск рассинхронизации — 5 минут)</li>
+<li>Синхронизации логов между серверами</li>
+<li>Работы баз данных и кластеров</li>
+<li>Юридической значимости электронных документов</li>
+<li>Координации распределённых систем</li>
+</ul>
+
+<h3>1.2. Понятие стратума</h3>
+<p><b>Стратум (stratum)</b> — уровень сервера в иерархии NTP. Чем меньше число, тем точнее источник времени.</p>
+
+<table>
+<tr><th>Стратум</th><th>Описание</th><th>Пример</th></tr>
+<tr><td><b>0</b></td><td>Эталонные источники (не по сети)</td><td>Атомные часы, GPS, радиосигналы</td></tr>
+<tr><td><b>1</b></td><td>Серверы, подключённые к стратуму 0</td><td>Серверы с GPS-приёмником</td></tr>
+<tr><td><b>2</b></td><td>Синхронизируются со стратумом 1</td><td>Общедоступные NTP-серверы (pool.ntp.org)</td></tr>
+<tr><td><b>3</b></td><td>Синхронизируются со стратумом 2</td><td>Корпоративные серверы времени</td></tr>
+<tr><td><b>4-15</b></td><td>Дальнейшая иерархия</td><td>Клиенты и подчинённые серверы</td></tr>
+</table>
+
+<div class="note">
+<b>Важно:</b> стратум 16 означает «несинхронизирован». Чем больше стратум, тем меньше точность.
+</div>
+
+<h3>1.3. Иерархия NTP-серверов</h3>
+<pre>
+Стратум 0: Атомные часы, GPS
+    ↓
+Стратум 1: ntp1.stratum1.ru, ntp2.stratum1.ru
+    ↓
+Стратум 2: ru.pool.ntp.org
+    ↓
+Стратум 3: time.college.local (наш сервер)
+    ↓
+Стратум 4: Клиенты (workstation1, workstation2)
+</pre>
+
+<h2>2. Служба chrony</h2>
+
+<h3>2.1. Преимущества chrony перед ntpd</h3>
+<p><b>chrony</b> — современная реализация NTP-клиента и сервера. Преимущества:</p>
+<ul>
+<li>Быстрая синхронизация (особенно при intermittent-подключениях)</li>
+<li>Лучшая работа в виртуальных машинах</li>
+<li>Поддержка офлайн-режима (локальные часы как резерв)</li>
+<li>Компактный размер и низкое потребление ресурсов</li>
+<li>Удобная утилита <code>chronyc</code> для диагностики</li>
+<li>Поддержка PTP (Precision Time Protocol)</li>
+</ul>
+
+<h3>2.2. Архитектура chrony</h3>
+<table>
+<tr><th>Компонент</th><th>Назначение</th></tr>
+<tr><td><code>chronyd</code></td><td>Основная служба (демон)</td></tr>
+<tr><td><code>chronyc</code></td><td>Утилита управления и диагностики</td></tr>
+<tr><td><code>/etc/chrony/chrony.conf</code></td><td>Главный конфигурационный файл</td></tr>
+<tr><td><code>/var/lib/chrony/</code></td><td>Каталог данных (drift-файл, ключи)</td></tr>
+<tr><td><code>/var/log/chrony/</code></td><td>Каталог логов</td></tr>
+</table>
+
+<h3>2.3. Установка chrony</h3>
+<pre><code># Альт Линукс
+apt-get install chrony
+systemctl enable chronyd
+systemctl start chronyd
+
+# Астра Линукс 1.8
+apt install chrony
+systemctl enable chronyd
+systemctl start chronyd</code></pre>
+
+<h2>3. Конфигурация chrony</h2>
+
+<h3>3.1. Основной файл chrony.conf</h3>
+<p>Файл <code>/etc/chrony/chrony.conf</code> содержит:</p>
+<ul>
+<li><b>Источники времени</b> — директивы <code>server</code>, <code>pool</code>, <code>peer</code></li>
+<li><b>Параметры доступа</b> — директива <code>allow</code></li>
+<li><b>Локальные часы</b> — директива <code>local</code></li>
+<li><b>Параметры синхронизации</b> — <code>makestep</code>, <code>rtcsync</code></li>
+</ul>
+
+<h3>3.2. Директивы источников времени</h3>
+<pre><code># Публичный пул NTP-серверов
+pool ru.pool.ntp.org iburst
+
+# Конкретный сервер
+server ntp1.stratum1.ru iburst
+server ntp2.stratum1.ru iburst
+
+# Параметр iburst — ускоренная синхронизация при запуске
+# (отправляет 8 пакетов вместо 1)</code></pre>
+
+<h3>3.3. Разрешение доступа клиентам</h3>
+<pre><code># Разрешить клиентам из локальной сети
+allow 192.168.20.0/24
+
+# Разрешить всем (не рекомендуется)
+allow all
+
+# Запретить доступ конкретному хосту
+deny 192.168.20.50</code></pre>
+
+<h3>3.4. Локальные часы как резерв</h3>
+<pre><code># Использовать локальные часы как стратум 10,
+# если внешние источники недоступны
+local stratum 10</code></pre>
+
+<div class="important">
+<b>Важно!</b> Директива <code>local</code> используется только на выделенном сервере времени. На обычных клиентах она не нужна.
+</div>
+
+<h3>3.5. Параметры быстрой синхронизации</h3>
+<pre><code># Если рассинхронизация больше 1 секунды,
+# выполнить резкую подстройку (только первые 3 обновления)
+makestep 1.0 3
+
+# Синхронизировать аппаратные часы (RTC) каждые 11 минут
+rtcsync</code></pre>
+
+<h3>3.6. Полный пример конфигурации сервера</h3>
+<pre><code># /etc/chrony/chrony.conf
+
+# Источники времени
+pool ru.pool.ntp.org iburst
+server ntp1.stratum1.ru iburst
+server ntp2.stratum1.ru iburst
+
+# Разрешить доступ клиентам
+allow 192.168.20.0/24
+
+# Локальные часы как резерв (стратум 10)
+local stratum 10
+
+# Быстрая синхронизация при запуске
+makestep 1.0 3
+rtcsync
+
+# Каталог для логов
+logdir /var/log/chrony
+
+# Логирование статистики
+log measurements statistics tracking</code></pre>
+
+<h3>3.7. Конфигурация клиента</h3>
+<pre><code># /etc/chrony/chrony.conf на клиенте
+
+# Указать только наш сервер времени
+server 192.168.20.1 iburst
+
+# Быстрая синхронизация
+makestep 1.0 3
+rtcsync</code></pre>
+
+<h2>4. Диагностика через chronyc</h2>
+
+<h3>4.1. Основные команды chronyc</h3>
+<table>
+<tr><th>Команда</th><th>Назначение</th></tr>
+<tr><td><code>chronyc sources</code></td><td>Список источников времени</td></tr>
+<tr><td><code>chronyc sources -v</code></td><td>Подробный список с пояснениями</td></tr>
+<tr><td><code>chronyc tracking</code></td><td>Информация о текущей синхронизации</td></tr>
+<tr><td><code>chronyc sourcestats</code></td><td>Статистика по источникам</td></tr>
+<tr><td><code>chronyc activity</code></td><td>Активность службы</td></tr>
+<tr><td><code>chronyc clients</code></td><td>Список подключённых клиентов</td></tr>
+<tr><td><code>chronyc makestep</code></td><td>Принудительная резкая подстройка</td></tr>
+<tr><td><code>chronyc manual on</code></td><td>Включить ручное управление временем</td></tr>
+</table>
+
+<h3>4.2. Пример вывода chronyc sources</h3>
+<pre><code>$ chronyc sources -v
+
+MS Name/IP address         Stratum Poll Reach LastRx Last sample
+===============================================================================
+^* ntp1.stratum1.ru              1   6   377    23   -123us[ -245us] +/-   12ms
+^+ ntp2.stratum1.ru              1   6   377    22   +456us[ +456us] +/-   15ms
+^? 192.168.20.1                  3   6   377    20   -789us[ -789us] +/-   20ms</code></pre>
+
+<p><b>Обозначения:</b></p>
+<ul>
+<li><code>^*</code> — текущий синхронизированный источник</li>
+<li><code>^+</code> — хороший источник, объединён с другими</li>
+<li><code>^-</code> — источник, исключённый из объединения</li>
+<li><code>^?</code> — источник недоступен или нет данных</li>
+<li><code>Stratum</code> — стратум источника</li>
+<li><code>Poll</code> — интервал опроса (2^Poll секунд)</li>
+<li><code>Reach</code> — счётчик успешных ответов</li>
+<li><code>LastRx</code> — время последнего ответа</li>
+</ul>
+
+<h3>4.3. Пример вывода chronyc tracking</h3>
+<pre><code>$ chronyc tracking
+
+Reference ID    : A1B2C3D4 (ntp1.stratum1.ru)
+Stratum         : 2
+Ref time (UTC)  : Mon Dec 21 10:30:45 2026
+System time     : 0.000012345 seconds fast of NTP time
+Last offset     : +0.000123456 seconds
+RMS offset      : 0.000234567 seconds
+Frequency       : 12.345 ppm slow
+Residual freq   : +0.001 ppm
+Skew            : 0.123 ppm
+Root delay      : 0.012345678 seconds
+Root dispersion : 0.023456789 seconds
+Update interval : 64.0 seconds
+Leap status     : Normal</code></pre>
+
+<h2>5. Межсетевой экран для NTP</h2>
+
+<pre><code># Открыть порт NTP (UDP 123)
+firewall-cmd --permanent --add-service=ntp
+firewall-cmd --reload
+
+# Или через iptables
+iptables -A INPUT -p udp --dport 123 -j ACCEPT</code></pre>
+
+<h2>6. Ключевые термины</h2>
+<p><b>NTP</b> — протокол сетевого времени. <b>Стратум</b> — уровень сервера в иерархии. <b>chrony</b> — современная реализация NTP. <b>chronyd</b> — демон chrony. <b>chronyc</b> — утилита управления. <b>iburst</b> — ускоренная синхронизация при запуске. <b>makestep</b> — резкая подстройка времени. <b>rtcsync</b> — синхронизация аппаратных часов. <b>pool</b> — пул NTP-серверов.</p>
+
+<h2>📝 Вопросы для самопроверки</h2>
+<ol>
+<li>Что такое стратум NTP?</li>
+<li>Чем chrony лучше ntpd?</li>
+<li>Для чего нужна директива <code>local</code>?</li>
+<li>Как проверить синхронизацию через chronyc?</li>
+<li>Что означает обозначение <code>^*</code> в выводе chronyc sources?</li>
+<li>Какой порт использует NTP?</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../labs/lab_23_chrony.html">Следующая: ЛР №23 →</a> | <a href="../tests/test_08_chrony.html">Пройти тест →</a>
+</div>
+
+</body>
+</html>

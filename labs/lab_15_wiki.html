@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №15. Связка LAMP. Wiki-система</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_14_lamp.html">← ЛР №14</a> | <a href="../labs/lab_16_nginx_proxy.html">ЛР №16 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №15<br>Связка LAMP. Wiki-система</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>2 часа</td><td>Альт Линукс / Астра Линукс 1.8</td><td>1 ВМ</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Научиться развёртывать Wiki-систему MediaWiki на связке LAMP, настраивать базу данных и создавать тестовые страницы.</p>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Установка MediaWiki (40 мин)</h3>
+
+<p>Установите MediaWiki:</p>
+<pre><code>su -
+apt-get install mediawiki</code></pre>
+
+<p>Или скачайте с официального сайта:</p>
+<pre><code>cd /tmp
+wget https://releases.wikimedia.org/mediawiki/1.40/mediawiki-1.40.0.tar.gz
+tar -xzf mediawiki-1.40.0.tar.gz
+mv mediawiki-1.40.0 /var/www/html/wiki
+chown -R www-data:www-data /var/www/html/wiki</code></pre>
+
+<p>Создайте виртуальный хост Apache:</p>
+<pre><code>nano /etc/apache2/sites-available/wiki.conf</code></pre>
+
+<p>Содержимое:</p>
+<pre><code>&lt;VirtualHost *:80&gt;
+    ServerName wiki.college.local
+    DocumentRoot /var/www/html/wiki
+    
+    &lt;Directory /var/www/html/wiki&gt;
+        Options Indexes FollowSymLinks
+        AllowOverride All
+        Require all granted
+    &lt;/Directory&gt;
+    
+    ErrorLog ${APACHE_LOG_DIR}/wiki_error.log
+    CustomLog ${APACHE_LOG_DIR}/wiki_access.log combined
+&lt;/VirtualHost&gt;</code></pre>
+
+<p>Активируйте сайт:</p>
+<pre><code>a2ensite wiki
+systemctl reload apache2
+echo "127.0.0.1 wiki.college.local" &gt;&gt; /etc/hosts</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 2. Создание базы данных (20 мин)</h3>
+
+<p>Создайте базу данных для Wiki:</p>
+<pre><code>mysql -u root -p</code></pre>
+
+<pre><code>CREATE DATABASE wikidb;
+CREATE USER 'wikiuser'@'localhost' IDENTIFIED BY 'P@ssw0rd';
+GRANT ALL PRIVILEGES ON wikidb.* TO 'wikiuser'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 3. Завершение установки через веб-интерфейс (40 мин)</h3>
+
+<p>Откройте браузер и перейдите по адресу:</p>
+<pre><code>http://wiki.college.local/mw-config/</code></pre>
+
+<p>Заполните форму установки:</p>
+<ul>
+<li><b>Язык:</b> Русский</li>
+<li><b>Название вики:</b> College Wiki</li>
+<li><b>Имя пользователя:</b> <code>admin</code></li>
+<li><b>Пароль:</b> <code>P@ssw0rd</code></li>
+<li><b>Тип БД:</b> MySQL</li>
+<li><b>Хост БД:</b> <code>localhost</code></li>
+<li><b>Имя БД:</b> <code>wikidb</code></li>
+<li><b>Пользователь БД:</b> <code>wikiuser</code></li>
+<li><b>Пароль БД:</b> <code>P@ssw0rd</code></li>
+</ul>
+
+<p>После установки скачайте файл <code>LocalSettings.php</code> и переместите его:</p>
+<pre><code>mv ~/Downloads/LocalSettings.php /var/www/html/wiki/
+chown www-data:www-data /var/www/html/wiki/LocalSettings.php</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 4. Настройка LocalSettings.php (20 мин)</h3>
+
+<p>Отредактируйте <code>/var/www/html/wiki/LocalSettings.php</code>:</p>
+<pre><code>$wgSitename = "College Wiki";
+$wgLanguageCode = "ru";
+$wgServer = "http://wiki.college.local";
+$wgEmergencyContact = "admin@college.local";
+$wgPasswordSender = "admin@college.local";
+
+# Разрешить редактирование только зарегистрированным пользователям
+$wgGroupPermissions['*']['edit'] = false;
+$wgGroupPermissions['user']['edit'] = true;</code></pre>
+
+<p>Перезагрузите страницу Wiki.</p>
+</div>
+
+<div class="task">
+<h3>Задание 5. Создание тестовых страниц (40 мин)</h3>
+
+<p>Войдите в Wiki под администратором.</p>
+
+<p><b>Создайте страницы:</b></p>
+<ol>
+<li><b>Главная</b> — основная страница с навигацией</li>
+<li><b>Расписание</b> — таблица с расписанием занятий</li>
+<li><b>Преподаватели</b> — список преподавателей</li>
+</ol>
+
+<p><b>Пример разметки для страницы «Расписание»:</b></p>
+<pre><code>== Расписание занятий ==
+
+{| class="wikitable"
+|-
+! День !! Время !! Предмет !! Преподаватель
+|-
+| Понедельник || 09:00-10:30 || Сетевые технологии || Иванов И.И.
+|-
+| Понедельник || 10:40-12:10 || Администрирование || Петров П.П.
+|-
+| Вторник || 09:00-10:30 || Базы данных || Сидоров С.С.
+|}</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 6. Резервное копирование (20 мин)</h3>
+
+<p>Создайте скрипт резервного копирования:</p>
+<pre><code>nano /usr/local/bin/wiki-backup.sh</code></pre>
+
+<p>Содержимое:</p>
+<pre><code>#!/bin/bash
+DATE=$(date +%Y%m%d)
+BACKUP_DIR=/backup/wiki
+mkdir -p $BACKUP_DIR
+
+# Резервное копирование БД
+mysqldump -u wikiuser -pP@ssw0rd wikidb &gt; $BACKUP_DIR/wiki_db_$DATE.sql
+
+# Резервное копирование файлов
+tar -czf $BACKUP_DIR/wiki_files_$DATE.tar.gz /var/www/html/wiki/images/
+
+# Удаление старых бэкапов (старше 30 дней)
+find $BACKUP_DIR -type f -mtime +30 -delete
+
+echo "Backup completed: $DATE"</code></pre>
+
+<p>Сделайте скрипт исполняемым и добавьте в cron:</p>
+<pre><code>chmod +x /usr/local/bin/wiki-backup.sh
+crontab -e
+# Добавьте строку:
+# 0 2 * * * /usr/local/bin/wiki-backup.sh</code></pre>
+
+<p>Выполните тестовое резервное копирование:</p>
+<pre><code>/usr/local/bin/wiki-backup.sh
+ls -lh /backup/wiki/</code></pre>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Что такое MediaWiki?</li>
+<li>Как создать базу данных для Wiki?</li>
+<li>Для чего нужен файл <code>LocalSettings.php</code>?</li>
+<li>Как создать новую страницу в Wiki?</li>
+<li>Как настроить резервное копирование Wiki?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист</li>
+<li>Цель работы</li>
+<li>Ход работы с командами и скриншотами</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_14_lamp.html">← ЛР №14</a> | <a href="../labs/lab_16_nginx_proxy.html">ЛР №16 →</a>
+</div>
+
+</body>
+</html>

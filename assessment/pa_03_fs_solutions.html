@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Промежуточная аттестация по теме 2.3 — Сетевые ФС (Решения)</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .solution { background: #e8f5e9; padding: 20px; margin: 20px 0; border-radius: 8px; border-left: 5px solid #4caf50; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  .warning-box { background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 20px 0; border-radius: 5px; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; }
+  th { background: #1a4d7a; color: white; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../assessment/pa_03_fs.html">← Задания ПА</a> | <a href="../lectures/lecture_03_fs.html">Лекция 3</a>
+</div>
+
+<div class="warning-box">
+<b>⚠️ ВНИМАНИЕ:</b> Этот файл содержит решения промежуточной аттестации. Предназначен только для преподавателя. Не распространяйте среди студентов!
+</div>
+
+<h1>✅ Решения промежуточной аттестации по теме 2.3</h1>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 1</h2>
+
+<h3>Вопрос 1 (3 балла) — Сравнение NFS и SMB</h3>
+<table>
+<tr><th>Критерий</th><th>NFS</th><th>SMB/CIFS</th></tr>
+<tr><td><b>Происхождение</b></td><td>Sun Microsystems, 1984</td><td>IBM, Microsoft</td></tr>
+<tr><td><b>Основная ОС</b></td><td>UNIX/Linux</td><td>Windows</td></tr>
+<tr><td><b>Интеграция</b></td><td>Встроена в ядро Linux</td><td>Через Samba</td></tr>
+<tr><td><b>Производительность</b></td><td>Выше для Linux-клиентов</td><td>Выше для Windows-клиентов</td></tr>
+<tr><td><b>Поддержка ACL</b></td><td>NFSv4</td><td>Полная</td></tr>
+<tr><td><b>Аутентификация</b></td><td>Kerberos (NFSv4)</td><td>NTLM, Kerberos</td></tr>
+<tr><td><b>Применение</b></td><td>UNIX-сети, гетерогенные среды</td><td>Windows-сети, смешанные среды</td></tr>
+</table>
+<p><b>Критерии:</b> 3 балла — полное сравнение; 2 балла — с неточностями; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — rsync и его алгоритм</h3>
+<p><b>rsync</b> — утилита для синхронизации файлов и каталогов. Использует <b>алгоритм дельта-кодирования</b> (rsync algorithm):</p>
+<ol>
+<li>Разбивает файл на блоки фиксированного размера</li>
+<li>Вычисляет контрольные суммы (rolling checksum + strong hash) для каждого блока</li>
+<li>Передаёт контрольные суммы получателю</li>
+<li>Получатель находит совпадающие блоки в своей версии файла</li>
+<li>Передаются только изменённые блоки и сдвиги</li>
+</ol>
+<p><b>Преимущества:</b> экономия трафика, ускорение синхронизации больших файлов с небольшими изменениями.</p>
+<p><b>Критерии:</b> 3 балла — полное описание алгоритма; 2 балла — общее описание; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<p><b>Конфигурация smb.conf:</b></p>
+<pre><code>[global]
+    workgroup = COLLEGE
+    server string = Samba Server
+    security = user
+    passdb backend = tdbsam
+
+[shared]
+    path = /srv/samba/shared
+    browseable = yes
+    read only = no
+    valid users = @smbusers
+    create mask = 0664
+    directory mask = 0775</code></pre>
+
+<p><b>Создание ресурсов и пользователей:</b></p>
+<pre><code>groupadd smbusers
+mkdir -p /srv/samba/shared
+chown root:smbusers /srv/samba/shared
+chmod 2775 /srv/samba/shared
+useradd -s /sbin/nologin student1
+smbpasswd -a student1
+testparm
+systemctl restart smb nmb</code></pre>
+
+<p><b>Автомонтирование на клиенте:</b></p>
+<pre><code># /etc/cifs-credentials
+username=student1
+password=P@ssw0rd
+chmod 600 /etc/cifs-credentials
+
+# /etc/fstab
+//192.168.20.1/shared  /mnt/samba  cifs  credentials=/etc/cifs-credentials,iocharset=utf8  0  0
+
+# Проверка
+mount -a
+df -h | grep samba</code></pre>
+<p><b>Критерии:</b> 4 балла — полная конфигурация с проверкой; 3 балла — с мелкими ошибками; 2 балла — частичное выполнение; 1 балл — минимальное; 0 баллов — неверное.</p>
+</div>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 2</h2>
+
+<h3>Вопрос 1 (3 балла) — Опции экспорта NFS</h3>
+<table>
+<tr><th>Опция</th><th>Назначение</th></tr>
+<tr><td><code>rw</code> / <code>ro</code></td><td>Чтение/запись или только чтение</td></tr>
+<tr><td><code>sync</code> / <code>async</code></td><td>Синхронная запись (надёжно) или асинхронная (быстро)</td></tr>
+<tr><td><code>root_squash</code></td><td>Преобразовать root в nobody (безопасность)</td></tr>
+<tr><td><code>no_root_squash</code></td><td>Сохранить права root (опасно!)</td></tr>
+<tr><td><code>all_squash</code></td><td>Преобразовать всех пользователей в anonymous</td></tr>
+<tr><td><code>anonuid/anongid</code></td><td>UID/GID для anonymous-пользователя</td></tr>
+<tr><td><code>subtree_check</code></td><td>Проверять подкаталоги при доступе</td></tr>
+<tr><td><code>no_subtree_check</code></td><td>Не проверять подкаталоги (быстрее)</td></tr>
+</table>
+<p><b>Критерии:</b> 3 балла — полное описание 5+ опций; 2 балла — 3-4 опции; 1 балл — 1-2 опции; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — Active vs Passive FTP</h3>
+<p><b>Active FTP:</b></p>
+<ul>
+<li>Клиент открывает случайный порт N > 1024</li>
+<li>Отправляет PORT N серверу</li>
+<li>Сервер подключается с порта 20 к порту N клиента</li>
+<li>Проблемы с NAT и firewall на клиенте</li>
+</ul>
+<p><b>Passive FTP:</b></p>
+<ul>
+<li>Клиент отправляет PASV</li>
+<li>Сервер открывает случайный порт P и сообщает его</li>
+<li>Клиент подключается к порту P сервера</li>
+<li>Работает через NAT и firewall</li>
+</ul>
+<p><b>Порты:</b> 21/tcp — управляющее соединение; 20/tcp — данные в active; 30000-30100/tcp — данные в passive (настраивается).</p>
+<p><b>Критерии:</b> 3 балла — полное описание обоих режимов с портами; 2 балла — описание без портов; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<p><b>Конфигурация /etc/exports:</b></p>
+<pre><code>/srv/nfs/shared  192.168.20.0/24(rw,sync,no_subtree_check,root_squash)
+/srv/nfs/ro      192.168.20.0/24(ro,sync,no_subtree_check)</code></pre>
+
+<p><b>Применение экспортов:</b></p>
+<pre><code>mkdir -p /srv/nfs/shared /srv/nfs/ro
+chown nobody:nogroup /srv/nfs/shared
+chmod 2775 /srv/nfs/shared
+exportfs -arv
+showmount -e localhost</code></pre>
+
+<p><b>Автомонтирование через autofs:</b></p>
+<pre><code># /etc/auto.master
+/mnt/nfs  /etc/auto.nfs  --timeout=60
+
+# /etc/auto.nfs
+shared  -fstype=nfs,rw  192.168.20.1:/srv/nfs/shared
+ro      -fstype=nfs,ro  192.168.20.1:/srv/nfs/ro
+
+# Перезапуск
+systemctl restart autofs
+
+# Проверка
+ls /mnt/nfs/
+ls /mnt/nfs/shared    # автомонтирование
+df -h | grep nfs</code></pre>
+<p><b>Критерии:</b> 4 балла — полная конфигурация с autofs; 3 балла — с fstab; 2 балла — частичное; 1 балл — минимальное; 0 баллов — неверное.</p>
+</div>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 3</h2>
+
+<h3>Вопрос 1 (3 балла) — Виртуальные пользователи vsftpd</h3>
+<p><b>Виртуальные пользователи</b> — пользователи FTP, не имеющие учётной записи в системе. Хранятся в отдельной базе данных (Berkeley DB, MySQL, PAM).</p>
+<p><b>Преимущества:</b></p>
+<ul>
+<li>Повышенная безопасность — нет системных учётных записей</li>
+<li>Упрощённое управление — централизованная база</li>
+<li>Изоляция — пользователи не могут войти в систему</li>
+</ul>
+<p><b>Настройка:</b></p>
+<pre><code># Создание файла пользователей
+nano /etc/vsftpd.virtual
+# Содержимое:
+# user1
+# password1
+# user2
+# password2
+
+# Преобразование в БД
+db_load -T -t hash -f /etc/vsftpd.virtual /etc/vsftpd.virtual.db
+chmod 600 /etc/vsftpd.virtual.db
+
+# Настройка PAM
+nano /etc/pam.d/vsftpd.virtual
+# auth required pam_userdb.so db=/etc/vsftpd.virtual
+# account required pam_userdb.so db=/etc/vsftpd.virtual
+
+# Конфигурация vsftpd.conf
+guest_enable=YES
+guest_username=ftpvirtual
+pam_service_name=vsftpd.virtual
+virtual_use_local_privs=YES
+user_config_dir=/etc/vsftpd_user_conf</code></pre>
+<p><b>Критерии:</b> 3 балла — полное описание с примером; 2 балла — описание без примера; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — Параметры rsync</h3>
+<table>
+<tr><th>Параметр</th><th>Назначение</th></tr>
+<tr><td><code>-a</code>, <code>--archive</code></td><td>Архивный режим: рекурсия, сохранение прав, владельцев, времени, ссылок</td></tr>
+<tr><td><code>-v</code>, <code>--verbose</code></td><td>Подробный вывод</td></tr>
+<tr><td><code>-z</code>, <code>--compress</code></td><td>Сжатие данных при передаче</td></tr>
+<tr><td><code>-h</code>, <code>--human-readable</code></td><td>Читаемый размер файлов</td></tr>
+<tr><td><code>--delete</code></td><td>Удалять в приёмнике файлы, отсутствующие в источнике</td></tr>
+<tr><td><code>--exclude</code></td><td>Исключить файлы по шаблону</td></tr>
+<tr><td><code>--partial</code></td><td>Сохранять частично переданные файлы</td></tr>
+<tr><td><code>--progress</code></td><td>Показывать прогресс передачи</td></tr>
+</table>
+<p><b>Пример инкрементального копирования:</b></p>
+<pre><code>rsync -avhz --delete /src/ /dst/</code></pre>
+<p><b>Критерии:</b> 3 балла — описание 5+ параметров с примером; 2 балла — 3-4 параметра; 1 балл — 1-2 параметра; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<p><b>Конфигурация vsftpd.conf:</b></p>
+<pre><code>anonymous_enable=NO
+local_enable=YES
+write_enable=YES
+local_umask=022
+chroot_local_user=YES
+allow_writeable_chroot=YES
+pasv_enable=YES
+pasv_min_port=30000
+pasv_max_port=30100</code></pre>
+
+<p><b>Создание пользователя:</b></p>
+<pre><code>useradd -m -s /usr/sbin/nologin ftpuser
+passwd ftpuser
+# Пароль: P@ssw0rd
+systemctl restart vsftpd</code></pre>
+
+<p><b>Монтирование на клиенте:</b></p>
+<pre><code>apt-get install curlftpfs
+mkdir -p /mnt/ftp
+curlftpfs ftpuser:P@ssw0rd@192.168.20.1 /mnt/ftp
+df -h | grep ftp
+ls -la /mnt/ftp</code></pre>
+
+<p><b>Добавление в /etc/fstab:</b></p>
+<pre><code>curlftpfs#ftpuser:P@ssw0rd@192.168.20.1 /mnt/ftp fuse allow_other,uid=1000,gid=1000 0 0</code></pre>
+
+<p><b>Проверка:</b></p>
+<pre><code>umount /mnt/ftp
+mount -a
+df -h | grep ftp</code></pre>
+<p><b>Критерии:</b> 4 балла — полная конфигурация с монтированием; 3 балла — с мелкими ошибками; 2 балла — частичное; 1 балл — минимальное; 0 баллов — неверное.</p>
+</div>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../assessment/pa_03_fs.html">← Задания ПА</a> | <a href="../lectures/lecture_03_fs.html">Лекция 3</a>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №6. Кластер KEA из двух узлов</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .alt { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 10px 15px; margin: 10px 0; }
+  .astra { background: #e3f2fd; border-left: 4px solid #2196f3; padding: 10px 15px; margin: 10px 0; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; }
+  th { background: #1a4d7a; color: white; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_05_dhcp_cluster.html">← ЛР №5</a> | <a href="../labs/lab_07_pxe.html">ЛР №7 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №6<br>Кластер KEA из двух узлов</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>2 часа</td><td>Альт Линукс / Астра Линукс 1.8</td><td>3 виртуальные машины (ВМ)</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Освоить современный DHCP-сервер KEA с конфигурацией в JSON и настройкой отказоустойчивого кластера High Availability.</p>
+
+<h2>📋 Теоретические сведения (кратко)</h2>
+<p>KEA — современная замена ISC DHCP с модульной архитектурой, конфигурацией в JSON и встроенной поддержкой High Availability через модуль <code>libdhcp_ha.so</code>.</p>
+
+<h2>🖥 Схема стенда</h2>
+<table>
+<tr><th>ВМ</th><th>Роль</th><th>IP</th><th>ОС</th></tr>
+<tr><td>kea1</td><td>Primary KEA</td><td>192.168.20.2</td><td>Альт / Астра</td></tr>
+<tr><td>kea2</td><td>Standby KEA</td><td>192.168.20.3</td><td>Альт / Астра</td></tr>
+<tr><td>client</td><td>Клиентская машина</td><td>Получает по DHCP</td><td>Альт / Астра</td></tr>
+</table>
+
+<div class="warn">
+<b>⚠️ Перед началом работы:</b><br>
+1. Создайте snapshot всех трёх ВМ.<br>
+2. Остановите ISC DHCP, если он запущен: <code>systemctl stop dhcpd</code>.
+</div>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Установка KEA (20 мин)</h3>
+
+<div class="alt">
+<b>🟢 Альт Линукс:</b>
+<pre><code>su -
+apt-get update
+apt-get install kea-dhcp4-server kea-dhcp-ddns-server
+systemctl enable kea-dhcp4</code></pre>
+</div>
+
+<div class="astra">
+<b>🔵 Астра Линукс 1.8:</b>
+<pre><code>su -
+apt update
+apt install kea-dhcp4-server
+systemctl enable kea-dhcp4</code></pre>
+</div>
+
+<p>Установите на обоих серверах (kea1 и kea2).</p>
+</div>
+
+<div class="task">
+<h3>Задание 2. Конфигурация в JSON (30 мин)</h3>
+
+<p>Откройте конфигурационный файл на kea1:</p>
+<pre><code>nano /etc/kea/kea-dhcp4.conf</code></pre>
+
+<p>Добавьте конфигурацию:</p>
+<pre><code>{
+    "Dhcp4": {
+        "interfaces-config": {
+            "interfaces": ["eth1"]
+        },
+        "lease-database": {
+            "type": "memfile",
+            "persist": true,
+            "name": "/var/lib/kea/dhcp4.leases"
+        },
+        "valid-lifetime": 600,
+        "subnet4": [{
+            "subnet": "192.168.20.0/24",
+            "pools": [{ "pool": "192.168.20.100-192.168.20.200" }],
+            "option-data": [{
+                "name": "routers",
+                "data": "192.168.20.1"
+            }, {
+                "name": "domain-name-servers",
+                "data": "192.168.10.10"
+            }]
+        }],
+        "hooks-libraries": [{
+            "library": "/usr/lib/kea/hooks/libdhcp_ha.so",
+            "parameters": {
+                "high-availability": [{
+                    "this-server-name": "kea1",
+                    "mode": "hot-standby",
+                    "heartbeat-delay": 10000,
+                    "max-response-delay": 60000,
+                    "max-ack-delay": 10000,
+                    "peers": [{
+                        "name": "kea1",
+                        "url": "http://192.168.20.2:8080/",
+                        "role": "primary"
+                    }, {
+                        "name": "kea2",
+                        "url": "http://192.168.20.3:8080/",
+                        "role": "standby"
+                    }]
+                }]
+            }
+        }]
+    }
+}</code></pre>
+
+<p><b>Пояснение параметров HA:</b></p>
+<ul>
+<li><code>mode: hot-standby</code> — один сервер активен, другой в резерве</li>
+<li><code>heartbeat-delay</code> — интервал проверки связи (мс)</li>
+<li><code>role: primary/standby</code> — роли серверов</li>
+</ul>
+</div>
+
+<div class="task">
+<h3>Задание 3. Настройка kea2 (20 мин)</h3>
+
+<p>Скопируйте конфигурацию на kea2:</p>
+<pre><code>scp /etc/kea/kea-dhcp4.conf root@192.168.20.3:/etc/kea/</code></pre>
+
+<p>На kea2 измените <code>this-server-name</code> и порядок peers:</p>
+<pre><code>"this-server-name": "kea2",
+...
+"peers": [{
+    "name": "kea2",
+    "url": "http://192.168.20.3:8080/",
+    "role": "standby"
+}, {
+    "name": "kea1",
+    "url": "http://192.168.20.2:8080/",
+    "role": "primary"
+}]</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 4. Проверка и тестирование (30 мин)</h3>
+
+<p>Проверьте синтаксис конфигурации:</p>
+<pre><code>kea-dhcp4 -t /etc/kea/kea-dhcp4.conf</code></pre>
+
+<p>Запустите KEA на обоих серверах:</p>
+<pre><code>systemctl start kea-dhcp4
+systemctl status kea-dhcp4</code></pre>
+
+<p>Проверьте логи:</p>
+<pre><code>journalctl -u kea-dhcp4 -f</code></pre>
+
+<p><b>Ожидаемые сообщения:</b></p>
+<ul>
+<li><code>HA state: hot-standby</code></li>
+<li><code>HA peer status: communications-established</code></li>
+</ul>
+
+<p>На клиенте запросите адрес:</p>
+<pre><code>dhclient -v eth0
+ip addr show eth0</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 5. Мониторинг через tcpdump (20 мин)</h3>
+
+<p>На kea1 запустите перехват трафика:</p>
+<pre><code>tcpdump -i eth1 -n port 67 or port 68</code></pre>
+
+<p>Также проверьте HTTP-трафик между серверами:</p>
+<pre><code>tcpdump -i eth1 -n host 192.168.20.3 and port 8080</code></pre>
+
+<p><b>Проанализируйте:</b></p>
+<ul>
+<li>Какие DHCP-сообщения видит сервер?</li>
+<li>Как часто kea1 отправляет heartbeat на kea2?</li>
+</ul>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Чем KEA отличается от ISC DHCP?</li>
+<li>В каком формате хранится конфигурация KEA?</li>
+<li>Какие режимы HA поддерживает KEA?</li>
+<li>Как проверить синтаксис конфигурации KEA?</li>
+<li>Для чего нужен модуль <code>libdhcp_ha.so</code>?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист</li>
+<li>Цель работы</li>
+<li>Схема стенда</li>
+<li>Ход работы с командами и скриншотами</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_05_dhcp_cluster.html">← ЛР №5</a> | <a href="../labs/lab_07_pxe.html">ЛР №7 →</a>
+</div>
+
+</body>
+</html>

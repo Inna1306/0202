@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Лекция 2. Протокол DHCP. dhcp-server, dnsmasq, kea</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .note { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .important { background: #f8d7da; border-left: 4px solid #dc3545; padding: 10px 15px; margin: 15px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; text-align: left; }
+  th { background: #1a4d7a; color: white; }
+  tr:nth-child(even) { background: #f5f7fa; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../labs/lab_04_dhcp.html">Следующая: ЛР №4 →</a>
+</div>
+
+<h1>📖 Лекция 2. Протокол DHCP. dhcp-server, dnsmasq, kea</h1>
+<p><b>Дисциплина:</b> МДК.02.02 «Программное обеспечение компьютерных сетей»<br>
+<b>Тема 2.2:</b> Установка и настройка службы DHCP<br>
+<b>Продолжительность:</b> 2 часа<br>
+<b>Преподаватель:</b> Соловцева И.А.</p>
+
+<h2>1. Протокол DHCP (Dynamic Host Configuration Protocol)</h2>
+
+<h3>1.1. Назначение DHCP</h3>
+<p><b>DHCP (Dynamic Host Configuration Protocol)</b> — сетевой протокол, позволяющий компьютерам автоматически получать IP-адрес и другие параметры конфигурации (маска подсети, шлюз, DNS-серверы) от DHCP-сервера. Это значительно упрощает администрирование сетей, особенно крупных.</p>
+
+<p><b>Преимущества DHCP:</b></p>
+<ul>
+<li>Автоматизация настройки клиентов</li>
+<li>Централизованное управление IP-адресами</li>
+<li>Предотвращение конфликтов адресов</li>
+<li>Возможность изменения параметров без вмешательства пользователей</li>
+<li>Эффективное использование адресного пространства (аренда адресов)</li>
+</ul>
+
+<h3>1.2. Процесс DORA</h3>
+<p>Взаимодействие клиента и сервера DHCP происходит в четыре этапа (DORA):</p>
+
+<table>
+<tr><th>Этап</th><th>Сообщение</th><th>Описание</th></tr>
+<tr><td><b>D</b>iscover</td><td>DHCPDISCOVER</td><td>Клиент отправляет широковещательный запрос «Кто может предоставить IP-адрес?»</td></tr>
+<tr><td><b>O</b>ffer</td><td>DHCPOFFER</td><td>Сервер(ы) отвечают предложением IP-адреса и параметров</td></tr>
+<tr><td><b>R</b>equest</td><td>DHCPREQUEST</td><td>Клиент выбирает одно предложение и запрашивает его</td></tr>
+<tr><td><b>A</b>cknowledge</td><td>DHCPACK</td><td>Сервер подтверждает выделение адреса</td></tr>
+</table>
+
+<div class="note">
+<b>Аналогия:</b> Представьте, что вы заходите в кафе. Вы спрашиваете «Есть ли свободные места?» (Discover), вам предлагают несколько столиков (Offer), вы выбираете один (Request), и вам подтверждают бронь (Acknowledge).
+</div>
+
+<h3>1.3. Аренда (lease) и её параметры</h3>
+<p>DHCP-адрес выдаётся не навсегда, а на определённый срок — <b>аренду (lease)</b>. Основные параметры аренды:</p>
+<ul>
+<li><b>default-lease-time</b> — время аренды по умолчанию (в секундах)</li>
+<li><b>max-lease-time</b> — максимальное время аренды</li>
+<li><b>min-lease-time</b> — минимальное время аренды</li>
+</ul>
+
+<p><b>Обновление аренды:</b> когда проходит половина срока аренды (T1), клиент пытается обновить её у того же сервера. Если не получается — в 7/8 срока (T2) обращается к любому серверу.</p>
+
+<h3>1.4. DHCP-опции</h3>
+<p>Помимо IP-адреса, сервер может передавать дополнительные параметры — <b>DHCP-опции</b>:</p>
+
+<table>
+<tr><th>Опция</th><th>Назначение</th><th>Пример</th></tr>
+<tr><td>1</td><td>Маска подсети</td><td>255.255.255.0</td></tr>
+<tr><td>3</td><td>Шлюз по умолчанию (routers)</td><td>192.168.1.1</td></tr>
+<tr><td>6</td><td>DNS-серверы</td><td>8.8.8.8, 8.8.4.4</td></tr>
+<tr><td>15</td><td>Доменное имя</td><td>college.local</td></tr>
+<tr><td>44</td><td>NetBIOS-серверы</td><td>192.168.1.10</td></tr>
+<tr><td>66</td><td>TFTP-сервер (для PXE)</td><td>192.168.1.20</td></tr>
+<tr><td>67</td><td>Имя загрузочного файла (для PXE)</td><td>pxelinux.0</td></tr>
+<tr><td>150</td><td>TFTP-серверы (для VoIP)</td><td>192.168.1.30</td></tr>
+</table>
+
+<h2>2. ISC dhcp-server</h2>
+
+<h3>2.1. Установка и архитектура</h3>
+<p><b>ISC dhcp-server</b> — самая распространённая реализация DHCP-сервера для Linux. Разрабатывается Internet Systems Consortium.</p>
+
+<table>
+<tr><th>Компонент</th><th>Назначение</th></tr>
+<tr><td><code>dhcpd</code></td><td>Основная служба DHCP-сервера</td></tr>
+<tr><td><code>/etc/dhcp/dhcpd.conf</code></td><td>Главный конфигурационный файл</td></tr>
+<tr><td><code>/var/lib/dhcp/dhcpd.leases</code></td><td>Файл арендованных адресов</td></tr>
+<tr><td><code>dhclient</code></td><td>Клиентская утилита</td></tr>
+</table>
+
+<h3>2.2. Основные директивы dhcpd.conf</h3>
+<pre><code># Глобальные параметры
+default-lease-time 600;           # Время аренды по умолчанию (сек)
+max-lease-time 7200;              # Максимальное время аренды
+authoritative;                    # Сервер является авторитетным для сети
+log-facility local7;              # Канал логирования
+
+# Описание подсети
+subnet 192.168.1.0 netmask 255.255.255.0 {
+    range 192.168.1.100 192.168.1.200;    # Пул адресов
+    option routers 192.168.1.1;           # Шлюз
+    option domain-name-servers 8.8.8.8;   # DNS
+    option domain-name "college.local";   # Домен
+}
+
+# Статическая привязка по MAC
+host admin-pc {
+    hardware ethernet 08:00:27:ab:cd:ef;
+    fixed-address 192.168.1.10;
+    option host-name "admin-pc";
+}</code></pre>
+
+<h3>2.3. Типы выделения адресов</h3>
+<ul>
+<li><b>Динамическое</b> — адрес выдаётся из пула на время аренды</li>
+<li><b>Автоматическое</b> — адрес закрепляется за клиентом навсегда</li>
+<li><b>Статическое</b> — адрес привязывается к MAC-адресу клиента</li>
+</ul>
+
+<h2>3. Dnsmasq</h2>
+
+<h3>3.1. Назначение и преимущества</h3>
+<p><b>Dnsmasq</b> — лёгкий комбинированный сервер, предоставляющий три службы одновременно:</p>
+<ul>
+<li><b>DHCP</b> — распределение IP-адресов</li>
+<li><b>DNS</b> — разрешение имён и кэширование</li>
+<li><b>TFTP</b> — передача файлов (для PXE-загрузки)</li>
+</ul>
+
+<p><b>Преимущества dnsmasq:</b></p>
+<ul>
+<li>Минимальное потребление ресурсов</li>
+<li>Простая конфигурация (один файл)</li>
+<li>Идеален для небольших сетей и домашних роутеров</li>
+<li>Встроенная поддержка PXE</li>
+</ul>
+
+<h3>3.2. Конфигурация dnsmasq</h3>
+<p>Основной файл конфигурации: <code>/etc/dnsmasq.conf</code></p>
+<pre><code># DHCP
+dhcp-range=192.168.1.100,192.168.1.200,12h
+dhcp-option=3,192.168.1.1
+dhcp-option=6,8.8.8.8,8.8.4.4
+
+# DNS
+server=8.8.8.8
+server=8.8.4.4
+cache-size=1000
+
+# TFTP для PXE
+enable-tftp
+tftp-root=/var/lib/tftpboot
+dhcp-boot=pxelinux.0</code></pre>
+
+<h2>4. KEA DHCP</h2>
+
+<h3>4.1. Современная замена ISC DHCP</h3>
+<p><b>KEA</b> — современный DHCP-сервер, разработанный ISC как замена устаревшему ISC DHCP. Основные особенности:</p>
+<ul>
+<li>Модульная архитектура</li>
+<li>Конфигурация в JSON/YAML</li>
+<li>REST API для управления</li>
+<li>Поддержка IPv4 и IPv6</li>
+<li>Встроенная поддержка High Availability</li>
+<li>Хранение арендов в базе данных (MySQL, PostgreSQL, memfile)</li>
+</ul>
+
+<h3>4.2. Структура конфигурации KEA</h3>
+<pre><code>{
+    "Dhcp4": {
+        "interfaces-config": {
+            "interfaces": ["eth0"]
+        },
+        "lease-database": {
+            "type": "memfile",
+            "persist": true,
+            "name": "/var/lib/kea/dhcp4.leases"
+        },
+        "valid-lifetime": 3600,
+        "subnet4": [{
+            "subnet": "192.168.1.0/24",
+            "pools": [{ "pool": "192.168.1.100-192.168.1.200" }],
+            "option-data": [{
+                "name": "routers",
+                "data": "192.168.1.1"
+            }]
+        }]
+    }
+}</code></pre>
+
+<h3>4.3. Основы YAML</h3>
+<p><b>YAML (YAML Ain't Markup Language)</b> — язык сериализации данных, альтернатива JSON. Применяется в KEA для более читаемой конфигурации.</p>
+<pre><code># Пример YAML
+Dhcp4:
+  interfaces-config:
+    interfaces:
+      - eth0
+  subnet4:
+    - subnet: 192.168.1.0/24
+      pools:
+        - pool: 192.168.1.100-192.168.1.200
+      option-data:
+        - name: routers
+          data: 192.168.1.1</code></pre>
+
+<p><b>Преимущества YAML перед JSON:</b></p>
+<ul>
+<li>Более читаемый синтаксис</li>
+<li>Поддержка комментариев</li>
+<li>Меньше кавычек и скобок</li>
+</ul>
+
+<h2>5. Кластеризация DHCP</h2>
+
+<h3>5.1. High Availability (HA)</h3>
+<p>Для обеспечения отказоустойчивости DHCP-серверы объединяют в кластеры. Основные схемы:</p>
+
+<table>
+<tr><th>Схема</th><th>Описание</th><th>Применение</th></tr>
+<tr><td><b>Failover</b></td><td>Два сервера делят пул адресов пополам</td><td>ISC DHCP</td></tr>
+<tr><td><b>Hot-standby</b></td><td>Один активный, другой в резерве</td><td>KEA</td></tr>
+<tr><td><b>Load-balancing</b></td><td>Оба сервера активны, делят нагрузку</td><td>KEA</td></tr>
+</table>
+
+<h3>5.2. Failover-протокол ISC DHCP</h3>
+<p>Два сервера обмениваются информацией об арендах через TCP-порт 647. Параметры:</p>
+<ul>
+<li><b>primary/secondary</b> — роли серверов</li>
+<li><b>split</b> — разделение пула (128 = пополам)</li>
+<li><b>mclt</b> — максимальное время жизни клиента при потере связи</li>
+<li><b>max-response-delay</b> — таймаут ответа</li>
+</ul>
+
+<h3>5.3. KEA High Availability</h3>
+<p>KEA использует модуль <code>libdhcp_ha.so</code>. Режимы:</p>
+<ul>
+<li><b>hot-standby</b> — один сервер активен, другой ждёт</li>
+<li><b>load-balancing</b> — оба сервера обслуживают клиентов</li>
+</ul>
+
+<h2>6. PXE-загрузка (Preboot Execution Environment)</h2>
+
+<h3>6.1. Назначение PXE</h3>
+<p><b>PXE</b> — технология сетевой загрузки компьютеров без локальных носителей. Позволяет:</p>
+<ul>
+<li>Устанавливать ОС по сети</li>
+<li>Загружать диагностические утилиты</li>
+<li>Развёртывать тонкие клиенты</li>
+</ul>
+
+<h3>6.2. Компоненты PXE</h3>
+<p>Для работы PXE необходимы:</p>
+<ul>
+<li><b>DHCP-сервер</b> — предоставляет IP и указывает TFTP-сервер (опции 66, 67)</li>
+<li><b>TFTP-сервер</b> — передаёт загрузочные файлы</li>
+<li><b>Загрузочные файлы</b> — pxelinux.0, vmlinuz, initrd</li>
+</ul>
+
+<h3>6.3. DHCP-опции для PXE</h3>
+<pre><code>class "pxe-clients" {
+    match if substring (option vendor-class-identifier, 0, 9) = "PXEClient";
+    next-server 192.168.1.20;      # Опция 66 — TFTP-сервер
+    filename "pxelinux.0";         # Опция 67 — загрузочный файл
+}</code></pre>
+
+<h3>6.4. Процесс PXE-загрузки</h3>
+<ol>
+<li>Компьютер включает сетевую карту и отправляет DHCPDISCOVER с PXE-идентификатором</li>
+<li>DHCP-сервер отвечает DHCPOFFER с указанием TFTP-сервера и файла загрузки</li>
+<li>Компьютер загружает pxelinux.0 через TFTP</li>
+<li>pxelinux.0 загружает конфигурацию и ядро Linux</li>
+<li>Начинается установка ОС</li>
+</ol>
+
+<h2>7. Ключевые термины</h2>
+<p><b>DHCP</b> — протокол динамической конфигурации хостов. <b>DORA</b> — процесс взаимодействия (Discover, Offer, Request, Acknowledge). <b>Lease</b> — аренда IP-адреса. <b>ISC dhcp-server</b> — классическая реализация DHCP. <b>dnsmasq</b> — лёгкий комбинированный сервер. <b>KEA</b> — современный DHCP-сервер. <b>PXE</b> — сетевая загрузка. <b>YAML</b> — язык конфигурации. <b>Failover</b> — отказоустойчивость.</p>
+
+<h2>📝 Вопросы для самопроверки</h2>
+<ol>
+<li>Опишите процесс DORA в DHCP.</li>
+<li>Чем отличается динамическое выделение адреса от статического?</li>
+<li>Какие преимущества даёт dnsmasq?</li>
+<li>Чем KEA отличается от ISC DHCP?</li>
+<li>Для чего нужна PXE-загрузка?</li>
+<li>Как настроить отказоустойчивый кластер DHCP?</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../labs/lab_04_dhcp.html">Следующая: ЛР №4 →</a> | <a href="../tests/test_02_dhcp.html">Пройти тест →</a>
+</div>
+
+</body>
+</html>

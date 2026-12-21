@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Промежуточная аттестация по теме 2.7 — CUPS (Задания)</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  .variant { background: white; padding: 20px; margin: 20px 0; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); border-left: 5px solid #1a4d7a; }
+  .points { background: #fff3cd; padding: 5px 10px; border-radius: 4px; display: inline-block; font-weight: bold; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  .info-box { background: #e3f2fd; border-left: 4px solid #2196f3; padding: 15px; margin: 20px 0; border-radius: 5px; }
+  .completion-box { background: #e8f5e9; padding: 15px; border-radius: 8px; margin-top: 20px; text-align: center; border-left: 4px solid #27ae60; }
+  .completion-btn { background: #27ae60; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 14px; margin-top: 10px; font-weight: bold; }
+  .completion-btn:hover { background: #229954; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../lectures/lecture_07_cups.html">Лекция 7</a> | <a href="../tests/test_07_cups.html">Тест</a>
+</div>
+
+<h1>🎯 Промежуточная аттестация по теме 2.7<br><small>Сервер печати CUPS (Задания)</small></h1>
+
+<div class="info-box">
+<b>⏱ Время выполнения:</b> 1 час<br>
+<b>📊 Максимальный балл:</b> 10<br>
+<b>📋 Форма:</b> теоретические вопросы + практическое задание
+</div>
+
+<div class="variant">
+<h2>Вариант 1 <span class="points">10 баллов</span></h2>
+
+<p><b>Вопрос 1 (3 балла).</b> Что такое CUPS и IPP? Для чего они используются?</p>
+
+<p><b>Вопрос 2 (3 балла).</b> Как добавить принтер через CLI? Приведите команды.</p>
+
+<p><b>Вопрос 3 (4 балла).</b> Практическое задание: Установите CUPS, добавьте принтер и подключите с клиента. Приведите команды.</p>
+</div>
+
+<div class="variant">
+<h2>Вариант 2 <span class="points">10 баллов</span></h2>
+
+<p><b>Вопрос 1 (3 балла).</b> Что такое PPD-файл? Для чего он нужен?</p>
+
+<p><b>Вопрос 2 (3 балла).</b> Как опубликовать принтер в сети через CUPS?</p>
+
+<p><b>Вопрос 3 (4 балла).</b> Практическое задание: Настройте CUPS с веб-интерфейсом и доступом из сети. Приведите конфигурацию cupsd.conf.</p>
+</div>
+
+<div class="variant">
+<h2>Вариант 3 <span class="points">10 баллов</span></h2>
+
+<p><b>Вопрос 1 (3 балла).</b> Какие протоколы печати поддерживает CUPS?</p>
+
+<p><b>Вопрос 2 (3 балла).</b> Как управлять заданиями печати (просмотр, отмена)?</p>
+
+<p><b>Вопрос 3 (4 балла).</b> Практическое задание: Настройте сетевой принтер через IPP и распечатайте тестовую страницу. Приведите команды.</p>
+</div>
+
+<div class="info-box">
+<b>📌 Критерии оценивания:</b><br>
+<ul>
+<li><b>3 балла</b> — полный правильный ответ на теоретический вопрос</li>
+<li><b>2 балла</b> — ответ с небольшими неточностями</li>
+<li><b>1 балл</b> — частичный ответ</li>
+<li><b>4 балла</b> — практическое задание выполнено полностью и корректно</li>
+<li><b>3 балла</b> — задание выполнено с небольшими ошибками</li>
+<li><b>2 балла</b> — частичное выполнение</li>
+</ul>
+</div>
+
+<div class="completion-box">
+<b>✅ После выполнения заданий ПА</b><br>
+<small>Покажите отчёт преподавателю. После проверки нажмите кнопку ниже.</small><br>
+<button class="completion-btn" onclick="markPACompleted()">Я выполнил(а) задания ПА</button>
+</div>
+
+<script>
+function markPACompleted() {
+  const paNum = window.location.pathname.match(/pa_(\d+)/)[1];
+  if (confirm('Подтвердите, что вы выполнили задания промежуточной аттестации и показали отчёт преподавателю.')) {
+    localStorage.setItem('pa_' + paNum + '_completed', 'true');
+    localStorage.setItem('pa_' + paNum + '_completed_date', new Date().toISOString());
+    alert('✅ Отметка сохранена! Теперь вы можете открыть следующую тему.');
+  }
+}
+</script>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../lectures/lecture_07_cups.html">Лекция 7</a> | <a href="../tests/test_07_cups.html">Тест</a>
+</div>
+
+</body>
+</html>

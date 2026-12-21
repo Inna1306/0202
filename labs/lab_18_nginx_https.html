@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №18. HTTPS для кеширующего reverse proxy Nginx</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_17_ca.html">← ЛР №17</a> | <a href="../labs/lab_19_ssh.html">ЛР №19 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №18<br>HTTPS для кеширующего reverse proxy Nginx</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>2 часа</td><td>Альт Линукс / Астра Линукс 1.8</td><td>2 ВМ: ca-server, nginx-proxy</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Научиться настраивать HTTPS для Nginx, работающего как reverse proxy с кешированием, используя сертификаты собственного CA.</p>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Создание сертификата для Nginx (30 мин)</h3>
+
+<p>На ca-server создайте сертификат:</p>
+<pre><code>cd /etc/openvpn/easy-rsa
+./easyrsa build-server-full nginx.college.local nopass</code></pre>
+
+<p>Скопируйте сертификаты на nginx-proxy:</p>
+<pre><code>scp pki/issued/nginx.college.local.crt root@192.168.20.11:/etc/ssl/certs/
+scp pki/private/nginx.college.local.key root@192.168.20.11:/etc/ssl/private/
+scp pki/ca.crt root@192.168.20.11:/etc/ssl/certs/college-ca.crt</code></pre>
+
+<p>На nginx-proxy установите права:</p>
+<pre><code>chmod 600 /etc/ssl/private/nginx.college.local.key</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 2. Настройка HTTPS в Nginx (40 мин)</h3>
+
+<p>Создайте конфигурацию:</p>
+<pre><code>nano /etc/nginx/sites-available/ssl-proxy</code></pre>
+
+<p>Содержимое:</p>
+<pre><code>proxy_cache_path /var/cache/nginx levels=1:2 keys_zone=my_cache:10m max_size=1g inactive=60m use_temp_path=off;
+
+server {
+    listen 443 ssl http2;
+    server_name nginx.college.local;
+    
+    ssl_certificate /etc/ssl/certs/nginx.college.local.crt;
+    ssl_certificate_key /etc/ssl/private/nginx.college.local.key;
+    ssl_trusted_certificate /etc/ssl/certs/college-ca.crt;
+    
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    ssl_prefer_server_ciphers on;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 10m;
+    
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Cache-Status $upstream_cache_status;
+    
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        
+        proxy_cache my_cache;
+        proxy_cache_valid 200 60m;
+        proxy_cache_valid 404 1m;
+        proxy_cache_use_stale error timeout updating http_500 http_502 http_503 http_504;
+    }
+}
+
+server {
+    listen 80;
+    server_name nginx.college.local;
+    return 301 https://$host$request_uri;
+}</code></pre>
+
+<p>Активируйте сайт:</p>
+<pre><code>ln -s /etc/nginx/sites-available/ssl-proxy /etc/nginx/sites-enabled/
+rm /etc/nginx/sites-enabled/default
+mkdir -p /var/cache/nginx
+chown www-data:www-data /var/cache/nginx
+nginx -t
+systemctl reload nginx</code></pre>
+
+<p>Добавьте запись в <code>/etc/hosts</code>:</p>
+<pre><code>echo "192.168.20.11 nginx.college.local" &gt;&gt; /etc/hosts</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 3. Проверка и тестирование (30 мин)</h3>
+
+<p>Проверьте сертификат:</p>
+<pre><code>openssl s_client -connect nginx.college.local:443 -CAfile /etc/ssl/certs/college-ca.crt</code></pre>
+
+<p>Проверьте HTTPS через curl:</p>
+<pre><code>curl -I https://nginx.college.local --cacert /etc/ssl/certs/college-ca.crt
+curl -I https://nginx.college.local --cacert /etc/ssl/certs/college-ca.crt</code></pre>
+
+<p>Обратите внимание на заголовок <code>X-Cache-Status</code> и <code>Strict-Transport-Security</code>.</p>
+
+<p>Проверьте перенаправление HTTP → HTTPS:</p>
+<pre><code>curl -I http://nginx.college.local</code></pre>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Какие директивы Nginx используются для настройки HTTPS?</li>
+<li>Для чего нужен <code>ssl_trusted_certificate</code>?</li>
+<li>Что такое HSTS и зачем он нужен?</li>
+<li>Как настроить кеширование в Nginx с HTTPS?</li>
+<li>Как проверить сертификат через openssl?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист</li>
+<li>Цель работы</li>
+<li>Ход работы с командами и скриншотами</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_17_ca.html">← ЛР №17</a> | <a href="../labs/lab_19_ssh.html">ЛР №19 →</a>
+</div>
+
+</body>
+</html>

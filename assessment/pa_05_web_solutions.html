@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Промежуточная аттестация по теме 2.5 — Веб-службы (Решения)</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            max-width: 950px;
+            margin: 20px auto;
+            padding: 20px;
+            line-height: 1.7;
+            color: #2c3e50;
+        }
+
+        h1 {
+            color: #1a4d7a;
+            border-bottom: 3px solid #1a4d7a;
+        }
+
+        h2 {
+            color: #2c5f8d;
+            margin-top: 30px;
+            border-left: 5px solid #2c5f8d;
+            padding-left: 10px;
+        }
+
+        code {
+            background: #f0f3f5;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-family: 'Consolas', monospace;
+        }
+
+        pre {
+            background: #2c3e50;
+            color: #ecf0f1;
+            padding: 15px;
+            border-radius: 6px;
+            overflow-x: auto;
+        }
+
+        pre code {
+            background: transparent;
+            color: inherit;
+        }
+
+        .solution {
+            background: #e8f5e9;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border-left: 5px solid #4caf50;
+        }
+
+        .nav {
+            background: #ecf0f1;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .warning-box {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+            padding: 15px;
+            margin: 20px 0;
+            border-radius: 5px;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 15px 0;
+        }
+
+        th,
+        td {
+            border: 1px solid #bdc3c7;
+            padding: 8px 12px;
+        }
+
+        th {
+            background: #1a4d7a;
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="nav">
+        <a href="../index.html">← К навигатору курса</a> | <a href="../assessment/pa_05_web.html">← Задания ПА</a> | <a
+            href="../lectures/lecture_05_web.html">Лекция 5</a>
+    </div>
+
+    <div class="warning-box">
+        <b>⚠️ ВНИМАНИЕ:</b> Этот файл содержит решения промежуточной аттестации. Предназначен только для преподавателя.
+        Не распространяйте среди студентов!
+    </div>
+
+    <h1>✅ Решения промежуточной аттестации по теме 2.5</h1>
+
+    <div class="solution">
+        <h2>✅ Решения — Вариант 1</h2>
+
+        <h3>Вопрос 1 (3 балла) — Сравнение Apache и Nginx</h3>
+        <table>
+            <tr>
+                <th>Критерий</th>
+                <th>Apache</th>
+                <th>Nginx</th>
+            </tr>
+            <tr>
+                <td><b>Архитектура</b></td>
+                <td>Процессы/потоки (prefork, worker, event)</td>
+                <td>Событийная (асинхронная)</td>
+            </tr>
+            <tr>
+                <td><b>Производительность</b></td>
+                <td>Хорошая при низкой нагрузке</td>
+                <td>Отличная при высокой нагрузке</td>
+            </tr>
+            <tr>
+                <td><b>Потребление памяти</b></td>
+                <td>Выше</td>
+                <td>Ниже</td>
+            </tr>
+            <tr>
+                <td><b>Модульность</b></td>
+                <td>Динамическая загрузка модулей</td>
+                <td>Компиляция модулей в ядро</td>
+            </tr>
+            <tr>
+                <td><b>.htaccess</b></td>
+                <td>Поддерживается</td>
+                <td>Не поддерживается</td>
+            </tr>
+            <tr>
+                <td><b>Reverse proxy</b></td>
+                <td>Через mod_proxy</td>
+                <td>Встроенная поддержка</td>
+            </tr>
+            <tr>
+                <td><b>Применение</b></td>
+                <td>Традиционные веб-приложения, shared hosting</td>
+                <td>Высоконагруженные сайты, микросервисы, CDN</td>
+            </tr>
+        </table>
+        <p><b>Критерии:</b> 3 балла — полное сравнение; 2 балла — с неточностями; 1 балл — частичное; 0 баллов —
+            неверный ответ.</p>
+
+        <h3>Вопрос 2 (3 балла) — LAMP-стек</h3>
+        <p><b>LAMP</b> — аббревиатура стека технологий для разработки веб-приложений:</p>
+        <ul>
+            <li><b>L</b>inux — операционная система</li>
+            <li><b>A</b>pache — веб-сервер</li>
+            <li><b>M</b>ariaDB/MySQL — система управления базами данных</li>
+            <li><b>P</b>HP — язык программирования для динамического контента</li>
+        </ul>
+        <p><b>Альтернативы:</b> LEMP (Nginx вместо Apache), LAPP (PostgreSQL вместо MySQL), MERN (MongoDB + Express +
+            React + Node.js).</p>
+        <p><b>Критерии:</b> 3 балла — полное описание всех компонентов; 2 балла — 2-3 компонента; 1 балл — 1 компонент;
+            0 баллов — неверный ответ.</p>
+
+        <h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+        <pre><code># Установка LAMP
+apt-get install apache2 mariadb-server php libapache2-mod-php php-mysql php-gd php-curl php-xml
+
+# Настройка MariaDB
+mysql_secure_installation
+mysql -u root -p
+CREATE DATABASE nextcloud;
+CREATE USER 'nextcloud'@'localhost' IDENTIFIED BY 'P@ssw0rd';
+GRANT ALL PRIVILEGES ON nextcloud.* TO 'nextcloud'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;
+
+# Установка Nextcloud
+cd /tmp
+wget https://download.nextcloud.com/server/releases/latest.tar.bz2
+tar -xjf latest.tar.bz2 -C /var/www/html/
+chown -R www-data:www-data /var/www/html/nextcloud
+
+# Виртуальный хост Apache
+nano /etc/apache2/sites-available/nextcloud.conf
+# (конфигурация VirtualHost)
+a2ensite nextcloud
+a2enmod rewrite headers
+systemctl reload apache2
+
+# Завершение установки через веб-интерфейс
+# http://server/nextcloud</code></pre>
+        <p><b>Критерии:</b> 4 балла — полная установка с проверкой; 3 балла — с мелкими ошибками; 2 балла — частичное; 1
+            балл — минимальное; 0 баллов — неверное.</p>
+    </div>
+
+    <div class="solution">
+        <h2>✅ Решения — Вариант 2</h2>
+
+        <h3>Вопрос 1 (3 балла) — Reverse proxy</h3>
+        <p><b>Reverse proxy</b> — сервер, который принимает запросы от клиентов и перенаправляет их на backend-серверы.
+            Клиент не знает о существовании backend-серверов.</p>
+        <p><b>Преимущества:</b></p>
+        <ul>
+            <li><b>Безопасность</b> — скрытие внутренней инфраструктуры</li>
+            <li><b>Балансировка нагрузки</b> — распределение запросов между серверами</li>
+            <li><b>Кеширование</b> — ускорение ответа за счёт кеша</li>
+            <li><b>SSL-терминация</b> — централизованное управление сертификатами</li>
+            <li><b>Сжатие</b> — уменьшение трафика</li>
+        </ul>
+        <p><b>Критерии:</b> 3 балла — полное описание с преимуществами; 2 балла — описание без примеров; 1 балл —
+            частичное; 0 баллов — неверный ответ.</p>
+
+        <h3>Вопрос 2 (3 балла) — Кеширование в Nginx</h3>
+        <pre><code># Определение зоны кеша
+proxy_cache_path /var/cache/nginx levels=1:2 keys_zone=my_cache:10m max_size=1g;
+
+server {
+    location / {
+        proxy_pass http://backend:8080;
+        proxy_cache my_cache;
+        proxy_cache_valid 200 60m;
+        proxy_cache_valid 404 1m;
+        add_header X-Cache-Status $upstream_cache_status;
+    }
+}</code></pre>
+        <p><b>Статусы кеша:</b></p>
+        <ul>
+            <li><code>HIT</code> — ответ из кеша</li>
+            <li><code>MISS</code> — ответ от backend, сохранён в кеш</li>
+            <li><code>EXPIRED</code> — кеш устарел, получен новый ответ</li>
+            <li><code>STALE</code> — использован устаревший кеш</li>
+            <li><code>BYPASS</code> — кеш пропущен</li>
+        </ul>
+        <p><b>Критерии:</b> 3 балла — полная конфигурация с описанием статусов; 2 балла — конфигурация без статусов; 1
+            балл — частичное; 0 баллов — неверный ответ.</p>
+
+        <h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+        <pre><code># Apache на порт 8080
+nano /etc/apache2/ports.conf
+# Listen 8080
+
+nano /etc/apache2/sites-available/000-default.conf
+# &lt;VirtualHost *:8080&gt;
+
+systemctl reload apache2
+
+# Nginx как reverse proxy
+nano /etc/nginx/sites-available/proxy
+
+proxy_cache_path /var/cache/nginx levels=1:2 keys_zone=my_cache:10m max_size=1g;
+
+server {
+    listen 80;
+    server_name app.college.local;
+    
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        
+        proxy_cache my_cache;
+        proxy_cache_valid 200 60m;
+        add_header X-Cache-Status $upstream_cache_status;
+    }
+}
+
+ln -s /etc/nginx/sites-available/proxy /etc/nginx/sites-enabled/
+nginx -t
+systemctl reload nginx
+
+# Проверка
+curl -I http://app.college.local
+# X-Cache-Status: HIT</code></pre>
+        <p><b>Критерии:</b> 4 балла — полная конфигурация с проверкой; 3 балла — с мелкими ошибками; 2 балла —
+            частичное; 1 балл — минимальное; 0 баллов — неверное.</p>
+    </div>
+
+    <div class="solution">
+        <h2>✅ Решения — Вариант 3 (продолжение)</h2>
+
+        <h3>Вопрос 1 (3 балла) — PHP и веб-сервер</h3>
+        <p><b>PHP</b> — серверный язык программирования для создания динамических веб-страниц.</p>
+        <p><b>Интеграция с Apache:</b></p>
+        <ul>
+            <li><b>mod_php</b> — модуль Apache, обрабатывающий PHP внутри процесса веб-сервера</li>
+            <li><b>FastCGI (php-fpm)</b> — отдельный процесс, Apache передаёт запросы через сокет</li>
+        </ul>
+        <p><b>Обработка PHP-скриптов:</b></p>
+        <ol>
+            <li>Клиент запрашивает <code>page.php</code></li>
+            <li>Apache передаёт запрос модулю PHP</li>
+            <li>PHP интерпретирует код и генерирует HTML</li>
+            <li>Apache отправляет HTML клиенту</li>
+        </ol>
+        <p><b>Пример PHP-кода:</b></p>
+        <pre><code>&lt;?php
+$name = "Студент";
+echo "Привет, " . $name . "!";
+
+// Работа с БД
+$pdo = new PDO("mysql:host=localhost;dbname=testdb", "user", "pass");
+$stmt = $pdo-&gt;query("SELECT * FROM users");
+while ($row = $stmt-&gt;fetch()) {
+    echo $row['name'] . "&lt;br&gt;";
+}
+?&gt;</code></pre>
+        <p><b>Критерии:</b> 3 балла — полное описание с примером; 2 балла — описание без примера; 1 балл — частичное; 0
+            баллов — неверный ответ.</p>
+
+        <h3>Вопрос 2 (3 балла) — Виртуальные хосты Apache</h3>
+        <p><b>Виртуальный хост</b> — позволяет размещать несколько сайтов на одном сервере.</p>
+        <p><b>Пример конфигурации:</b></p>
+        <pre><code># /etc/apache2/sites-available/site1.conf
+&lt;VirtualHost *:80&gt;
+    ServerName site1.college.local
+    ServerAdmin webmaster@college.local
+    DocumentRoot /var/www/site1
+    
+    &lt;Directory /var/www/site1&gt;
+        Options Indexes FollowSymLinks
+        AllowOverride All
+        Require all granted
+    &lt;/Directory&gt;
+    
+    ErrorLog ${APACHE_LOG_DIR}/site1_error.log
+    CustomLog ${APACHE_LOG_DIR}/site1_access.log combined
+&lt;/VirtualHost&gt;
+
+# Активация
+a2ensite site1
+systemctl reload apache2</code></pre>
+        <p><b>Критерии:</b> 3 балла — полный пример с пояснениями; 2 балла — пример без пояснений; 1 балл — частичный; 0
+            баллов — неверный ответ.</p>
+
+        <h3>Вопрос 3 (4 балла) — Практическое задание (MediaWiki)</h3>
+        <pre><code># Установка LAMP
+apt-get install apache2 mariadb-server php libapache2-mod-php php-mysql php-gd php-xml
+systemctl enable apache2 mariadb
+systemctl start apache2 mariadb
+
+# Настройка MariaDB
+mysql_secure_installation
+mysql -u root -p
+CREATE DATABASE wikidb;
+CREATE USER 'wikiuser'@'localhost' IDENTIFIED BY 'P@ssw0rd';
+GRANT ALL PRIVILEGES ON wikidb.* TO 'wikiuser'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;
+
+# Установка MediaWiki
+cd /tmp
+wget https://releases.wikimedia.org/mediawiki/1.40/mediawiki-1.40.0.tar.gz
+tar -xzf mediawiki-1.40.0.tar.gz
+mv mediawiki-1.40.0 /var/www/html/wiki
+chown -R www-data:www-data /var/www/html/wiki
+
+# Виртуальный хост
+nano /etc/apache2/sites-available/wiki.conf
+# &lt;VirtualHost *:80&gt;
+#     ServerName wiki.college.local
+#     DocumentRoot /var/www/html/wiki
+#     &lt;Directory /var/www/html/wiki&gt;
+#         AllowOverride All
+#         Require all granted
+#     &lt;/Directory&gt;
+# &lt;/VirtualHost&gt;
+
+a2ensite wiki
+a2enmod rewrite
+systemctl reload apache2
+echo "127.0.0.1 wiki.college.local" &gt;&gt; /etc/hosts
+
+# Завершение установки через веб-интерфейс
+# http://wiki.college.local/mw-config/</code></pre>
+        <p><b>Критерии:</b> 4 балла — полная установка с проверкой; 3 балла — с мелкими ошибками; 2 балла — частичное; 1
+            балл — минимальное; 0 баллов — неверное.</p>
+    </div>

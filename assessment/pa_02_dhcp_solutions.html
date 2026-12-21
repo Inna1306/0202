@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Промежуточная аттестация по теме 2.2 — DHCP (Решения)</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .solution { background: #e8f5e9; padding: 20px; margin: 20px 0; border-radius: 8px; border-left: 5px solid #4caf50; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  .warning-box { background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 20px 0; border-radius: 5px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../assessment/pa_02_dhcp.html">← Задания ПА</a> | <a href="../lectures/lecture_02_dhcp.html">Лекция 2</a>
+</div>
+
+<div class="warning-box">
+<b>⚠️ ВНИМАНИЕ:</b> Этот файл содержит решения промежуточной аттестации. Предназначен только для преподавателя. Не распространяйте среди студентов!
+</div>
+
+<h1>✅ Решения промежуточной аттестации по теме 2.2 — DHCP</h1>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 1</h2>
+
+<h3>Вопрос 1 (3 балла) — Процесс DORA</h3>
+<p><b>DORA</b> — это процесс взаимодействия DHCP-клиента и сервера, состоящий из четырёх этапов:</p>
+<ol>
+<li><b>Discover</b> — клиент отправляет широковещательное сообщение DHCPDISCOVER, ища DHCP-серверы в сети.</li>
+<li><b>Offer</b> — сервер(ы) отвечают сообщением DHCPOFFER, предлагая IP-адрес и параметры конфигурации.</li>
+<li><b>Request</b> — клиент выбирает одно предложение и отправляет DHCPREQUEST, запрашивая этот адрес.</li>
+<li><b>Acknowledge</b> — сервер подтверждает выделение адреса сообщением DHCPACK.</li>
+</ol>
+<p><b>Критерии:</b> 3 балла — полное описание всех четырёх этапов; 2 балла — описание с неточностями; 1 балл — частичное описание; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — YAML в KEA</h3>
+<p><b>YAML (YAML Ain't Markup Language)</b> — язык сериализации данных, альтернатива JSON. В KEA DHCP YAML используется как более читаемая альтернатива JSON для конфигурации.</p>
+<p><b>Пример синтаксиса YAML:</b></p>
+<pre><code>Dhcp4:
+  interfaces-config:
+    interfaces:
+      - eth0
+  subnet4:
+    - subnet: 192.168.1.0/24
+      pools:
+        - pool: 192.168.1.100-192.168.1.200
+      option-data:
+        - name: routers
+          data: 192.168.1.1</code></pre>
+<p><b>Преимущества YAML:</b> более читаемый синтаксис, поддержка комментариев, меньше кавычек и скобок.</p>
+<p><b>Критерии:</b> 3 балла — полное описание с примером; 2 балла — описание без примера; 1 балл — частичное описание; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<pre><code># /etc/dhcp/dhcpd.conf
+
+default-lease-time 600;
+max-lease-time 7200;
+authoritative;
+
+subnet 192.168.30.0 netmask 255.255.255.0 {
+    range 192.168.30.100 192.168.30.200;
+    option routers 192.168.30.1;
+    option domain-name-servers 8.8.8.8, 8.8.4.4;
+    option domain-name "college.local";
+}
+
+# Статическая привязка по MAC
+host admin-pc {
+    hardware ethernet 08:00:27:12:34:56;
+    fixed-address 192.168.30.10;
+    option host-name "admin-pc";
+}</code></pre>
+<p><b>Проверка конфигурации:</b></p>
+<pre><code>dhcpd -t -cf /etc/dhcp/dhcpd.conf
+systemctl restart dhcpd</code></pre>
+<p><b>Критерии:</b> 4 балла — конфигурация корректна, включает все параметры; 3 балла — есть мелкие ошибки; 2 балла — частичное выполнение; 1 балл — минимальное выполнение; 0 баллов — неверная конфигурация.</p>
+</div>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 2</h2>
+
+<h3>Вопрос 1 (3 балла) — Сравнение DHCP-серверов</h3>
+<table>
+<tr><th>Сервер</th><th>Преимущества</th><th>Недостатки</th><th>Применение</th></tr>
+<tr>
+<td><b>ISC dhcp-server</b></td>
+<td>Классический, стабильный, широкая документация</td>
+<td>Устаревшая архитектура, сложная конфигурация</td>
+<td>Традиционные сети, отказоустойчивые кластеры</td>
+</tr>
+<tr>
+<td><b>dnsmasq</b></td>
+<td>Лёгкий, комбинированный (DHCP+DNS+TFTP), простая конфигурация</td>
+<td>Ограниченная функциональность</td>
+<td>Небольшие сети, домашние роутеры, PXE</td>
+</tr>
+<tr>
+<td><b>KEA</b></td>
+<td>Современная архитектура, JSON/YAML конфигурация, REST API, модульность</td>
+<td>Требует больше ресурсов, сложнее в настройке</td>
+<td>Крупные сети, облачные среды, автоматизация</td>
+</tr>
+</table>
+<p><b>Критерии:</b> 3 балла — полное сравнение всех трёх серверов; 2 балла — сравнение с неточностями; 1 балл — частичное сравнение; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — PXE-загрузка</h3>
+<p><b>PXE (Preboot Execution Environment)</b> — технология сетевой загрузки компьютеров без локальных носителей. Позволяет устанавливать ОС по сети.</p>
+<p><b>DHCP-опции для PXE:</b></p>
+<ul>
+<li><b>Опция 66 (next-server)</b> — указывает TFTP-сервер</li>
+<li><b>Опция 67 (bootfile-name)</b> — указывает загрузочный файл (например, pxelinux.0)</li>
+</ul>
+<p><b>Процесс PXE:</b></p>
+<ol>
+<li>Клиент отправляет DHCPDISCOVER с PXE-идентификатором</li>
+<li>DHCP-сервер отвечает с указанием TFTP-сервера и файла загрузки</li>
+<li>Клиент загружает загрузочный файл через TFTP</li>
+<li>Начинается установка ОС</li>
+</ol>
+<p><b>Критерии:</b> 3 балла — полное описание с указанием опций; 2 балла — описание без опций; 1 балл — частичное описание; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<p><b>Конфигурация dhcp1 (primary):</b></p>
+<pre><code># /etc/dhcp/dhcpd.conf на dhcp1 (192.168.40.2)
+
+failover peer "dhcp-failover" {
+    primary;
+    address 192.168.40.2;
+    port 647;
+    peer address 192.168.40.3;
+    peer port 647;
+    max-response-delay 60;
+    max-unacked-updates 10;
+    load balance max seconds 3;
+    mclt 3600;
+    split 128;
+}
+
+subnet 192.168.40.0 netmask 255.255.255.0 {
+    pool {
+        failover peer "dhcp-failover";
+        range 192.168.40.100 192.168.40.200;
+    }
+    option routers 192.168.40.1;
+    option domain-name-servers 192.168.10.10;
+}</code></pre>
+
+<p><b>Конфигурация dhcp2 (secondary):</b></p>
+<pre><code># /etc/dhcp/dhcpd.conf на dhcp2 (192.168.40.3)
+
+failover peer "dhcp-failover" {
+    secondary;
+    address 192.168.40.3;
+    port 647;
+    peer address 192.168.40.2;
+    peer port 647;
+    max-response-delay 60;
+    max-unacked-updates 10;
+    load balance max seconds 3;
+    mclt 3600;
+}
+
+subnet 192.168.40.0 netmask 255.255.255.0 {
+    pool {
+        failover peer "dhcp-failover";
+        range 192.168.40.100 192.168.40.200;
+    }
+    option routers 192.168.40.1;
+    option domain-name-servers 192.168.10.10;
+}</code></pre>
+
+<p><b>Проверка:</b></p>
+<pre><code># На обоих серверах:
+dhcpd -t -cf /etc/dhcp/dhcpd.conf
+systemctl restart dhcpd
+journalctl -u dhcpd -f</code></pre>
+
+<p><b>Критерии:</b> 4 балла — конфигурация корректна для обоих серверов; 3 балла — есть мелкие ошибки; 2 балла — частичное выполнение; 1 балл — минимальное выполнение; 0 баллов — неверная конфигурация.</p>
+</div>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 3</h2>
+
+<h3>Вопрос 1 (3 балла) — Параметры аренды (lease)</h3>
+<p><b>Аренда (lease)</b> — время, на которое DHCP-сервер выделяет IP-адрес клиенту. Основные параметры:</p>
+<ul>
+<li><b>default-lease-time</b> — время аренды по умолчанию (в секундах)</li>
+<li><b>max-lease-time</b> — максимальное время аренды</li>
+<li><b>min-lease-time</b> — минимальное время аренды</li>
+</ul>
+<p><b>Обновление аренды:</b></p>
+<ul>
+<li>Когда проходит <b>половина срока аренды (T1)</b>, клиент пытается обновить её у того же сервера (unicast DHCPREQUEST)</li>
+<li>Если не получается — в <b>7/8 срока (T2)</b> обращается к любому серверу (broadcast DHCPREQUEST)</li>
+<li>Если аренда истекла — клиент освобождает адрес и начинает процесс DORA заново</li>
+</ul>
+<p><b>Критерии:</b> 3 балла — полное описание параметров и процесса обновления; 2 балла — описание с неточностями; 1 балл — частичное описание; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — dnsmasq как DHCP+DNS</h3>
+<p><b>dnsmasq</b> — лёгкий комбинированный сервер, предоставляющий DHCP, DNS и TFTP одновременно.</p>
+<p><b>Пример конфигурации /etc/dnsmasq.conf:</b></p>
+<pre><code># DHCP
+dhcp-range=192.168.1.100,192.168.1.200,12h
+dhcp-option=3,192.168.1.1
+dhcp-option=6,8.8.8.8,8.8.4.4
+dhcp-option=15,college.local
+
+# DNS
+server=8.8.8.8
+server=8.8.4.4
+cache-size=1000
+listen-address=127.0.0.1,192.168.1.1
+
+# TFTP (опционально)
+enable-tftp
+tftp-root=/var/lib/tftpboot</code></pre>
+<p><b>Запуск:</b></p>
+<pre><code>systemctl enable dnsmasq
+systemctl start dnsmasq</code></pre>
+<p><b>Критерии:</b> 3 балла — полная конфигурация с пояснениями; 2 балла — конфигурация без пояснений; 1 балл — частичная конфигурация; 0 баллов — неверная конфигурация.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<p><b>Конфигурация DHCP для PXE:</b></p>
+<pre><code># /etc/dhcp/dhcpd.conf
+
+class "pxe-clients" {
+    match if substring (option vendor-class-identifier, 0, 9) = "PXEClient";
+    next-server 192.168.20.1;
+    filename "pxelinux.0";
+}
+
+subnet 192.168.20.0 netmask 255.255.255.0 {
+    range 192.168.20.100 192.168.20.200;
+    option routers 192.168.20.1;
+    option domain-name-servers 192.168.10.10;
+}</code></pre>
+
+<p><b>Структура каталогов TFTP:</b></p>
+<pre><code>/var/lib/tftpboot/
+├── pxelinux.0              # Загрузчик PXE
+├── pxelinux.cfg/
+│   └── default             # Конфигурация загрузчика
+├── vmlinuz                 # Ядро Linux
+├── initrd.img              # Начальный RAM-диск
+└── images/
+    └── altlinux.iso        # Образ ОС (опционально)</code></pre>
+
+<p><b>Содержимое pxelinux.cfg/default:</b></p>
+<pre><code>DEFAULT linux
+LABEL linux
+    KERNEL vmlinuz
+    APPEND initrd=initrd.img method

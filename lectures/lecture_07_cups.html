@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Лекция 7. Подсистема CUPS. Публикация принтеров</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .note { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .important { background: #f8d7da; border-left: 4px solid #dc3545; padding: 10px 15px; margin: 15px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; text-align: left; }
+  th { background: #1a4d7a; color: white; }
+  tr:nth-child(even) { background: #f5f7fa; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../labs/lab_22_cups.html">Следующая: ЛР №22 →</a>
+</div>
+
+<h1>📖 Лекция 7. Подсистема CUPS. Публикация принтеров</h1>
+<p><b>Дисциплина:</b> МДК.02.02 «Программное обеспечение компьютерных сетей»<br>
+<b>Тема 2.7:</b> Сервер печати CUPS<br>
+<b>Продолжительность:</b> 1 час<br>
+<b>Преподаватель:</b> Соловцева И.А.</p>
+
+<h2>1. Понятие CUPS</h2>
+
+<h3>1.1. Определение и назначение</h3>
+<p><b>CUPS (Common UNIX Printing System)</b> — стандартная система печати для UNIX-подобных операционных систем. Позволяет компьютеру выступать в роли сервера печати, позволяя клиентским компьютерам отправлять задания на печать.</p>
+
+<p><b>Возможности CUPS:</b></p>
+<ul>
+<li>Управление локальными и сетевыми принтерами</li>
+<li>Поддержка множества протоколов печати (IPP, LPD, SMB, Socket)</li>
+<li>Веб-интерфейс для администрирования</li>
+<li>Система очередей печати</li>
+<li>Поддержка PPD-файлов (PostScript Printer Description)</li>
+<li>Интеграция с системами аутентификации</li>
+</ul>
+
+<h3>1.2. Архитектура CUPS</h3>
+<p>CUPS состоит из нескольких компонентов:</p>
+<ul>
+<li><b>Scheduler (планировщик)</b> — основной демон <code>cupsd</code>, управляющий очередями</li>
+<li><b>Filters (фильтры)</b> — преобразуют форматы документов (PDF, PostScript, изображения)</li>
+<li><b>Backends (бэкенды)</b> — взаимодействуют с принтерами (USB, IPP, LPD, Socket)</li>
+<li><b>Drivers (драйверы)</b> — PPD-файлы, описывающие возможности принтера</li>
+</ul>
+
+<h3>1.3. Протокол IPP (Internet Printing Protocol)</h3>
+<p><b>IPP</b> — современный протокол печати, основанный на HTTP. Основные особенности:</p>
+<ul>
+<li>Работает поверх HTTP/HTTPS (порт 631)</li>
+<li>Поддержка аутентификации и шифрования</li>
+<li>Возможность удалённого администрирования</li>
+<li>Стандарт для современных принтеров</li>
+</ul>
+
+<h2>2. Установка и настройка CUPS</h2>
+
+<h3>2.1. Установка пакетов</h3>
+<pre><code># Альт Линукс
+apt-get install cups cups-client cups-bsd
+
+# Астра Линукс 1.8
+apt install cups cups-client cups-bsd
+
+systemctl enable cups
+systemctl start cups</code></pre>
+
+<h3>2.2. Конфигурационный файл cupsd.conf</h3>
+<p>Основной файл конфигурации: <code>/etc/cups/cupsd.conf</code></p>
+
+<pre><code># Разрешить доступ к веб-интерфейсу из локальной сети
+&lt;Location /&gt;
+    Order allow,deny
+    Allow localhost
+    Allow 192.168.20.*
+&lt;/Location&gt;
+
+# Разрешить администрирование из сети
+&lt;Location /admin&gt;
+    Order allow,deny
+    Allow 192.168.20.*
+&lt;/Location&gt;
+
+# Включить обнаружение принтеров
+Browsing On
+BrowseLocalProtocols dnssd
+
+# Журналирование
+LogLevel info
+ErrorLog /var/log/cups/error_log
+AccessLog /var/log/cups/access_log
+PageLog /var/log/cups/page_log</code></pre>
+
+<h3>2.3. Веб-интерфейс CUPS</h3>
+<p>Откройте браузер и перейдите по адресу:</p>
+<pre><code>http://localhost:631
+# или
+http://192.168.20.1:631</code></pre>
+
+<p><b>Разделы веб-интерфейса:</b></p>
+<ul>
+<li><b>Home</b> — главная страница</li>
+<li><b>Printers</b> — список принтеров и очередей</li>
+<li><b>Classes</b> — классы принтеров (группы)</li>
+<li><b>Jobs</b> — задания печати</li>
+<li><b>Administration</b> — администрирование (добавление принтеров)</li>
+</ul>
+
+<h2>3. Драйверы принтеров</h2>
+
+<h3>3.1. PPD-файлы</h3>
+<p><b>PPD (PostScript Printer Description)</b> — файлы, описывающие возможности принтера (разрешение, размеры бумаги, дуплекс и т.д.).</p>
+
+<p>Расположение PPD-файлов:</p>
+<ul>
+<li><code>/usr/share/ppd/</code> — системные PPD</li>
+<li><code>/etc/cups/ppd/</code> — пользовательские PPD</li>
+</ul>
+
+<h3>3.2. OpenPrinting и Gutenprint</h3>
+<p><b>OpenPrinting</b> — проект по созданию драйверов для принтеров в Linux.</p>
+<p><b>Gutenprint</b> — набор драйверов высокого качества для многих принтеров.</p>
+
+<pre><code># Установка дополнительных драйверов
+apt-get install printer-driver-gutenprint
+apt-get install printer-driver-all</code></pre>
+
+<h3>3.3. Драйверы "everywhere"</h3>
+<p>Современные принтеры с поддержкой IPP могут работать без PPD-файлов через драйвер <code>everywhere</code>:</p>
+<pre><code>lpadmin -p PrinterName -E -v ipp://192.168.20.50/ipp/print -m everywhere</code></pre>
+
+<h2>4. Публикация сетевого принтера</h2>
+
+<h3>4.1. Локальные принтеры (USB)</h3>
+<pre><code># Список обнаруженных принтеров
+lpinfo -v
+
+# Добавление USB-принтера
+lpadmin -p HP_LaserJet -E -v usb://HP/LaserJet -m everywhere
+lpadmin -d HP_LaserJet   # установить по умолчанию</code></pre>
+
+<h3>4.2. Сетевые принтеры</h3>
+<p><b>Протоколы подключения:</b></p>
+<table>
+<tr><th>Протокол</th><th>URL</th><th>Описание</th></tr>
+<tr><td><b>IPP</b></td><td><code>ipp://192.168.20.50/ipp/print</code></td><td>Современный стандарт</td></tr>
+<tr><td><b>LPD</b></td><td><code>lpd://192.168.20.50/queue</code></td><td>Устаревший протокол</td></tr>
+<tr><td><b>Socket</b></td><td><code>socket://192.168.20.50:9100</code></td><td>Прямое подключение</td></tr>
+<tr><td><b>SMB</b></td><td><code>smb://server/printer</code></td><td>Windows-принтеры</td></tr>
+</table>
+
+<pre><code># Добавление сетевого IPP-принтера
+lpadmin -p NetworkPrinter -E -v ipp://192.168.20.50/ipp/print -m everywhere</code></pre>
+
+<h3>4.3. Публикация принтера в сети</h3>
+<p>Для публикации принтера в сети убедитесь, что в <code>cupsd.conf</code> включено:</p>
+<pre><code>Browsing On
+BrowseLocalProtocols dnssd</code></pre>
+
+<h2>5. Подключение клиента</h2>
+
+<h3>5.1. Linux-клиент</h3>
+<p><b>Через GUI:</b></p>
+<pre><code>system-config-printer
+# Добавить → Сетевой принтер → Найти сетевой принтер</code></pre>
+
+<p><b>Через CLI:</b></p>
+<pre><code># Поиск принтеров на сервере
+lpinfo -v -h 192.168.20.1
+
+# Добавление удалённого принтера
+lpadmin -p RemotePrinter -E -v ipp://192.168.20.1/printers/HP_LaserJet</code></pre>
+
+<h3>5.2. Windows-клиент</h3>
+<ol>
+<li>Панель управления → Устройства и принтеры → Добавить принтер</li>
+<li>Добавить сетевой, беспроводной или Bluetooth-принтер</li>
+<li>Или: "Необходимый принтер отсутствует в списке" → "Добавить принтер по TCP/IP-адресу"</li>
+<li>Введите: <code>http://192.168.20.1:631/printers/HP_LaserJet</code></li>
+</ol>
+
+<h2>6. Управление печатью</h2>
+
+<h3>6.1. Команды печати</h3>
+<pre><code># Печать файла
+lp document.pdf
+lpr document.pdf
+
+# Печать с параметрами
+lp -o media=A4 -o sides=two-sided-long-edge document.pdf
+lp -d HP_LaserJet -n 2 document.pdf   # 2 копии
+
+# Печать из stdin
+echo "Test page" | lp
+cat document.txt | lpr</code></pre>
+
+<h3>6.2. Управление очередями</h3>
+<pre><code># Просмотр очереди
+lpq
+lpq -a   # все очереди
+
+# Удаление задания
+cancel 123
+cancel -a   # все задания
+
+# Приостановка/возобновление очереди
+cupsdisable HP_LaserJet
+cupsenable HP_LaserJet</code></pre>
+
+<h3>6.3. Статус принтеров</h3>
+<pre><code># Список принтеров
+lpstat -p -d
+
+# Детальная информация
+lpstat -l -p HP_LaserJet
+
+# Статус всех принтеров
+lpstat -t</code></pre>
+
+<h2>7. Ключевые термины</h2>
+<p><b>CUPS</b> — система печати UNIX. <b>IPP</b> — интернет-протокол печати. <b>PPD</b> — описание возможностей принтера. <b>LPD</b> — устаревший протокол печати. <b>Очередь печати</b> — список заданий. <b>lpadmin</b> — утилита управления принтерами. <b>lpstat</b> — утилита статуса. <b>lpq/lpr</b> — утилиты очереди печати.</p>
+
+<h2>📝 Вопросы для самопроверки</h2>
+<ol>
+<li>Что такое CUPS и для чего он используется?</li>
+<li>Какие протоколы печати поддерживает CUPS?</li>
+<li>Для чего нужны PPD-файлы?</li>
+<li>Как добавить сетевой принтер через CLI?</li>
+<li>Как управлять очередью печати?</li>
+<li>Как подключить Windows-клиент к CUPS-серверу?</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../labs/lab_22_cups.html">Следующая: ЛР №22 →</a> | <a href="../tests/test_07_cups.html">Пройти тест →</a>
+</div>
+
+</body>
+</html>

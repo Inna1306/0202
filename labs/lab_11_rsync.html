@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №11. Сервер rsync. Скрипты синхронизации</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_10_ftp.html">← ЛР №10</a> | <a href="../tests/test_03_fs.html">Тест №3 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №11<br>Сервер rsync. Скрипты синхронизации</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>1 час</td><td>Альт Линукс / Астра Линукс 1.8</td><td>2 ВМ: server, client</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Освоить утилиту rsync для локальной и удалённой синхронизации, настроить rsync-демон и автоматизировать резервное копирование через cron.</p>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Локальная синхронизация (15 мин)</h3>
+<pre><code>mkdir -p /src /dst
+echo "test1" > /src/file1.txt
+echo "test2" > /src/file2.txt
+rsync -avh /src/ /dst/
+ls -la /dst/</code></pre>
+
+<p>Измените файл и синхронизируйте снова:</p>
+<pre><code>echo "modified" >> /src/file1.txt
+rsync -avh /src/ /dst/</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 2. Удалённая синхронизация через SSH (15 мин)</h3>
+<pre><code>rsync -avhz -e ssh /src/ student@192.168.20.2:/backup/
+ssh student@192.168.20.2 "ls -la /backup/"</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 3. Настройка rsync-демона (15 мин)</h3>
+
+<p>На сервере создайте <code>/etc/rsyncd.conf</code>:</p>
+<pre><code>[backup]
+    path = /srv/rsync/backup
+    comment = Backup directory
+    read only = no
+    list = yes
+    auth users = backupuser
+    secrets file = /etc/rsyncd.secrets
+
+[public]
+    path = /srv/rsync/public
+    comment = Public files
+    read only = yes
+    list = yes</code></pre>
+
+<p>Создайте каталоги и файл учётных данных:</p>
+<pre><code>mkdir -p /srv/rsync/backup /srv/rsync/public
+echo "backupuser:P@ssw0rd" > /etc/rsyncd.secrets
+chmod 600 /etc/rsyncd.secrets</code></pre>
+
+<p>Запустите rsync-демон:</p>
+<pre><code>systemctl enable rsyncd
+systemctl start rsyncd</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 4. Синхронизация с демоном (15 мин)</h3>
+
+<p>На клиенте создайте файл пароля:</p>
+<pre><code>echo "P@ssw0rd" > /etc/rsync.pass
+chmod 600 /etc/rsync.pass</code></pre>
+
+<p>Синхронизируйте:</p>
+<pre><code>rsync -avh --password-file=/etc/rsync.pass \
+    /src/ rsync://backupuser@192.168.20.1/backup/</code></pre>
+
+<p>Проверьте на сервере:</p>
+<pre><code>ls -la /srv/rsync/backup/</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 5. Скрипт синхронизации по расписанию (15 мин)</h3>
+
+<p>Создайте <code>/usr/local/bin/backup.sh</code>:</p>
+<pre><code>#!/bin/bash
+LOG=/var/log/backup.log
+DATE=$(date +"%Y-%m-%d %H:%M:%S")
+
+echo "[$DATE] Starting backup..." >> $LOG
+
+rsync -avhz --delete --password-file=/etc/rsync.pass \
+    /etc/ rsync://backupuser@192.168.20.1/backup/etc/ >> $LOG 2>&1
+
+if [ $? -eq 0 ]; then
+    echo "[$DATE] Backup completed successfully" >> $LOG
+else
+    echo "[$DATE] Backup failed!" >> $LOG
+fi</code></pre>
+
+<p>Сделайте скрипт исполняемым и добавьте в cron:</p>
+<pre><code>chmod +x /usr/local/bin/backup.sh
+crontab -e
+# Добавьте строку:
+# 0 2 * * * /usr/local/bin/backup.sh</code></pre>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Как работает алгоритм rsync?</li>
+<li>Чем отличается <code>-a</code> от <code>-v</code>?</li>
+<li>Для чего нужен <code>--delete</code>?</li>
+<li>Как настроить rsync-демон?</li>
+<li>Как автоматизировать синхронизацию через cron?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист</li>
+<li>Цель работы</li>
+<li>Ход работы с командами и скриншотами</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_10_ftp.html">← ЛР №10</a> | <a href="../tests/test_03_fs.html">Тест №3 →</a> | <a href="../assessment/pa_03_fs.html">Промежуточная аттестация →</a>
+</div>
+
+</body>
+</html>

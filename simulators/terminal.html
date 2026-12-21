@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Интерактивный тренажёр командной строки Linux</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 1100px; margin: 20px auto; padding: 20px; background: #1e1e1e; color: #ecf0f1; line-height: 1.6; }
+  h1 { color: #3498db; border-bottom: 3px solid #3498db; padding-bottom: 10px; }
+  h2 { color: #2ecc71; margin-top: 20px; }
+  .scenario-selector { background: #2c3e50; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+  .scenario-selector select { padding: 8px; font-size: 16px; background: #34495e; color: white; border: 1px solid #3498db; border-radius: 4px; width: 100%; }
+  .student-info { background: #2c3e50; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+  .student-info input { padding: 8px; margin: 5px; border: 1px solid #3498db; border-radius: 4px; background: #34495e; color: white; width: 200px; }
+  .progress-bar { background: #34495e; height: 25px; border-radius: 12px; margin: 15px 0; overflow: hidden; }
+  .progress-fill { background: linear-gradient(90deg, #2ecc71, #27ae60); height: 100%; transition: width 0.5s; text-align: center; color: white; line-height: 25px; font-weight: bold; }
+  .terminal { background: #000; border: 2px solid #3498db; border-radius: 8px; padding: 15px; font-family: 'Consolas', 'Courier New', monospace; min-height: 400px; max-height: 500px; overflow-y: auto; }
+  .terminal-line { margin: 2px 0; white-space: pre-wrap; word-wrap: break-word; }
+  .prompt { color: #2ecc71; }
+  .command { color: #ecf0f1; }
+  .output { color: #bdc3c7; }
+  .success { color: #2ecc71; font-weight: bold; }
+  .error { color: #e74c3c; }
+  .hint { color: #f39c12; font-style: italic; }
+  .input-line { display: flex; align-items: center; }
+  .input-line input { flex: 1; background: transparent; border: none; color: #ecf0f1; font-family: 'Consolas', monospace; font-size: 14px; outline: none; padding: 5px; }
+  .tasks-panel { background: #2c3e50; padding: 15px; border-radius: 8px; margin-top: 20px; }
+  .task-item { padding: 8px 12px; margin: 5px 0; background: #34495e; border-radius: 4px; border-left: 3px solid #7f8c8d; }
+  .task-item.completed { border-left-color: #2ecc71; background: #145a32; }
+  .task-item.current { border-left-color: #f39c12; background: #7d6608; }
+  .buttons { text-align: center; margin: 20px 0; }
+  button { padding: 10px 20px; margin: 5px; border: none; border-radius: 6px; font-size: 14px; cursor: pointer; font-weight: bold; }
+  .btn-hint { background: #f39c12; color: white; }
+  .btn-reset { background: #95a5a6; color: white; }
+  .btn-json { background: #27ae60; color: white; }
+  .btn-csv { background: #e67e22; color: white; }
+  .nav { background: #34495e; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  .nav a { color: #3498db; text-decoration: none; margin-right: 15px; }
+  .nav a:hover { text-decoration: underline; }
+  .completion-screen { background: #27ae60; padding: 30px; border-radius: 8px; text-align: center; display: none; }
+  .completion-screen h2 { color: white; font-size: 28px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a>
+<a href="../lectures/lecture_01_dns.html">Лекции</a>
+<a href="../labs/lab_01_bind.html">Лаб. работы</a>
+<a href="../tests/test_01_dns.html">Тесты</a>
+</div>
+
+<h1>🎮 Интерактивный тренажёр командной строки Linux</h1>
+
+<div class="student-info">
+<b>Данные студента:</b><br>
+<input type="text" id="fio" placeholder="ФИО">
+<input type="text" id="group" placeholder="Группа">
+<input type="date" id="date">
+</div>
+
+<div class="scenario-selector">
+<b>📚 Выберите сценарий тренажёра:</b>
+<select id="scenario" onchange="loadScenario()">
+<option value="">— Выберите тему —</option>
+<option value="dns">🌐 Тема 2.1 — DNS и BIND (dig, nslookup, named-checkzone)</option>
+<option value="dhcp">📡 Тема 2.2 — DHCP (dhcpd, dhclient, failover)</option>
+<option value="fs">📂 Тема 2.3 — Сетевые ФС (mount, smbclient, rsync)</option>
+<option value="dc">🔐 Тема 2.4 — Контроллеры домена (samba-tool, ipa, kinit)</option>
+<option value="web">🌍 Тема 2.5 — Web-службы (apache2ctl, nginx, curl)</option>
+<option value="pki">🔒 Тема 2.6 — PKI и HTTPS (openssl, easyrsa, ssh-keygen)</option>
+<option value="cups">🖨️ Тема 2.7 — CUPS (lpadmin, lpstat, lpq)</option>
+<option value="chrony">⏰ Тема 2.8 — chrony (chronyc sources, tracking)</option>
+</select>
+</div>
+
+<div class="progress-bar">
+<div class="progress-fill" id="progress" style="width: 0%;">0%</div>
+</div>
+
+<div id="terminal-container" style="display: none;">
+<div class="terminal" id="terminal">
+<div class="terminal-line output">Добро пожаловать в интерактивный тренажёр Linux!</div>
+<div class="terminal-line output">Введите команды для выполнения заданий. Используйте "help" для справки.</div>
+<div class="terminal-line output">─────────────────────────────────────────────────</div>
+</div>
+<div class="input-line">
+<span class="prompt" id="prompt">student@linux:~$ </span>
+<input type="text" id="command-input" autocomplete="off" autofocus>
+</div>
+</div>
+
+<div class="buttons">
+<button class="btn-hint" onclick="showHint()">💡 Подсказка</button>
+<button class="btn-reset" onclick="resetTerminal()">🔄 Сброс</button>
+<button class="btn-json" onclick="downloadJSON()">📥 Скачать JSON</button>
+<button class="btn-csv" onclick="downloadCSV()">📥 Скачать CSV</button>
+</div>
+
+<div class="tasks-panel" id="tasks-panel" style="display: none;">
+<h2>📋 Задания текущего сценария</h2>
+<div id="tasks-list"></div>
+</div>
+
+<div class="completion-screen" id="completion">
+<h2>🎉 Поздравляем! Сценарий пройден!</h2>
+<p>Вы успешно выполнили все задания. Скачайте результаты в JSON или CSV и приложите к отчёту.</p>
+</div>
+
+<script>
+const scenarios = {
+  dns: {
+    title: "DNS и BIND",
+    tasks: [
+      { id: 1, desc: "Проверьте синтаксис конфигурации BIND", pattern: /^named-checkconf\s*$/, hint: "Используйте команду named-checkconf" },
+      { id: 2, desc: "Проверьте зону college.local", pattern: /^named-checkzone\s+college\.local\s+\/var\/named\/college\.local\.zone\s*$/, hint: "named-checkzone <имя_зоны> <путь_к_файлу>" },
+      { id: 3, desc: "Выполните DNS-запрос к www.college.local", pattern: /^dig\s+www\.college\.local\s*$/, hint: "Используйте dig <имя>" },
+      { id: 4, desc: "Выполните обратный DNS-запрос для 192.168.10.11", pattern: /^dig\s+-x\s+192\.168\.10\.11\s*$/, hint: "dig -x <IP-адрес>" },
+      { id: 5, desc: "Перезапустите службу BIND", pattern: /^systemctl\s+(restart|reload)\s+(named|bind9)\s*$/, hint: "systemctl restart named (Альт) или bind9 (Астра)" },
+      { id: 6, desc: "Просмотрите SRV-записи для LDAP", pattern: /^host\s+-t\s+SRV\s+_ldap\._tcp\.college\.local\s*$/, hint: "host -t SRV _ldap._tcp.college.local" },
+      { id: 7, desc: "Запустите перехват DNS-трафика", pattern: /^tcpdump\s+-i\s+\w+\s+-n\s+port\s+53\s*$/, hint: "tcpdump -i <интерфейс> -n port 53" }
+    ]
+  },
+  dhcp: {
+    title: "DHCP",
+    tasks: [
+      { id: 1, desc: "Проверьте синтаксис dhcpd.conf", pattern: /^dhcpd\s+-t\s+-cf\s+\/etc\/dhcp\/dhcpd\.conf\s*$/, hint: "dhcpd -t -cf /etc/dhcp/dhcpd.conf" },
+      { id: 2, desc: "Перезапустите DHCP-сервер (Альт)", pattern: /^systemctl\s+restart\s+dhcpd\s*$/, hint: "systemctl restart dhcpd" },
+      { id: 3, desc: "Получите IP-адрес через DHCP", pattern: /^dhclient\s+-v\s+eth0\s*$/, hint: "dhclient -v eth0" },
+      { id: 4, desc: "Просмотрите арендованные адреса", pattern: /^cat\s+\/var\/lib\/dhcp\/dhclient\.leases\s*$/, hint: "cat /var/lib/dhcp/dhclient.leases" },
+      { id: 5, desc: "Освободите DHCP-адрес", pattern: /^dhclient\s+-r\s+eth0\s*$/, hint: "dhclient -r eth0" },
+      { id: 6, desc: "Перехватите DHCP-трафик", pattern: /^tcpdump\s+-i\s+\w+\s+-n\s+port\s+67\s+or\s+port\s+68\s*$/, hint: "tcpdump -i <интерфейс> -n port 67 or port 68" }
+    ]
+  },
+  fs: {
+    title: "Сетевые файловые системы",
+    tasks: [
+      { id: 1, desc: "Просмотрите экспорты NFS на сервере", pattern: /^showmount\s+-e\s+192\.168\.20\.1\s*$/, hint: "showmount -e <IP-сервера>" },
+      { id: 2, desc: "Смонтируйте NFS-ресурс", pattern: /^mount\s+-t\s+nfs\s+192\.168\.20\.1:\/srv\/nfs\/shared\s+\/mnt\/nfs\s*$/, hint: "mount -t nfs <сервер>:<путь> <точка_монтирования>" },
+      { id: 3, desc: "Просмотрите ресурсы Samba", pattern: /^smbclient\s+-L\s+\/\/192\.168\.20\.1\s+-U\s+\w+\s*$/, hint: "smbclient -L //server -U username" },
+      { id: 4, desc: "Смонтируйте SMB-ресурс", pattern: /^mount\s+-t\s+cifs\s+\/\/192\.168\.20\.1\/shared\s+\/mnt\/samba\s+-o\s+username=\w+\s*$/, hint: "mount -t cifs //server/share /mnt -o username=user" },
+      { id: 5, desc: "Синхронизируйте каталоги через rsync", pattern: /^rsync\s+-avh\s+\/src\/\s+\/dst\/\s*$/, hint: "rsync -avh /src/ /dst/" },
+      { id: 6, desc: "Примените изменения в exports", pattern: /^exportfs\s+-arv\s*$/, hint: "exportfs -arv" }
+    ]
+  },
+  dc: {
+    title: "Контроллеры домена",
+    tasks: [
+      { id: 1, desc: "Создайте пользователя в Samba DC", pattern: /^samba-tool\s+user\s+create\s+\w+\s+\S+\s*$/, hint: "samba-tool user create <username> <password>" },
+      { id: 2, desc: "Создайте группу в Samba DC", pattern: /^samba-tool\s+group\s+add\s+\w+\s*$/, hint: "samba-tool group add <groupname>" },
+      { id: 3, desc: "Добавьте пользователя в группу", pattern: /^samba-tool\s+group\s+addmembers\s+\w+\s+\w+\s*$/, hint: "samba-tool group addmembers <group> <user>" },
+      { id: 4, desc: "Обнаружьте домен через realmd", pattern: /^realm\s+discover\s+\S+\s*$/, hint: "realm discover <domain>" },
+      { id: 5, desc: "Введите клиент в домен", pattern: /^realm\s+join\s+\S+\s+-U\s+Administrator\s*$/, hint: "realm join <domain> -U Administrator" },
+      { id: 6, desc: "Получите Kerberos-билет", pattern: /^kinit\s+\w+@\S+\s*$/, hint: "kinit user@REALM" },
+      { id: 7, desc: "Просмотрите Kerberos-билеты", pattern: /^klist\s*$/, hint: "klist" }
+    ]
+  },
+  web: {
+    title: "Web-службы",
+    tasks: [
+      { id: 1, desc: "Проверьте синтаксис Apache", pattern: /^apache2ctl\s+(-t|configtest)\s*$/, hint: "apache2ctl -t" },
+      { id: 2, desc: "Включите модуль SSL в Apache", pattern: /^a2enmod\s+ssl\s*$/, hint: "a2enmod <module>" },
+      { id: 3, desc: "Активируйте сайт в Apache", pattern: /^a2ensite\s+\S+\s*$/, hint: "a2ensite <sitename>" },
+      { id: 4, desc: "Проверьте синтаксис Nginx", pattern: /^nginx\s+-t\s*$/, hint: "nginx -t" },
+      { id: 5, desc: "Перезагрузите Nginx", pattern: /^systemctl\s+reload\s+nginx\s*$/, hint: "systemctl reload nginx" },
+      { id: 6, desc: "Проверьте HTTPS-сайт через curl", pattern: /^curl\s+-I\s+https:\/\/\S+\s*$/, hint: "curl -I https://site" },
+      { id: 7, desc: "Проверьте работу PHP", pattern: /^curl\s+http:\/\/localhost\/info\.php\s*$/, hint: "curl http://localhost/info.php" }
+    ]
+  },
+  pki: {
+    title: "PKI и HTTPS",
+    tasks: [
+      { id: 1, desc: "Сгенерируйте RSA-ключ 2048 бит", pattern: /^openssl\s+genrsa\s+-out\s+\S+\.key\s+2048\s*$/, hint: "openssl genrsa -out server.key 2048" },
+      { id: 2, desc: "Создайте CSR", pattern: /^openssl\s+req\s+-new\s+-key\s+\S+\.key\s+-out\s+\S+\.csr\s*$/, hint: "openssl req -new -key server.key -out server.csr" },
+      { id: 3, desc: "Создайте самоподписанный сертификат", pattern: /^openssl\s+req\s+-x509\s+-nodes\s+-days\s+\d+\s+-newkey\s+rsa:2048\s+-keyout\s+\S+\.key\s+-out\s+\S+\.crt\s*$/, hint: "openssl req -x509 -nodes -days 365 -newkey rsa:2048 -keyout server.key -out server.crt" },
+      { id: 4, desc: "Просмотрите сертификат", pattern: /^openssl\s+x509\s+-in\s+\S+\.crt\s+-text\s+-noout\s*$/, hint: "openssl x509 -in server.crt -text -noout" },
+      { id: 5, desc: "Инициализируйте PKI через easy-rsa", pattern: /^\.\/easyrsa\s+init-pki\s*$/, hint: "./easyrsa init-pki" },
+      { id: 6, desc: "Создайте корневой УЦ", pattern: /^\.\/easyrsa\s+build-ca\s*$/, hint: "./easyrsa build-ca" },
+      { id: 7, desc: "Сгенерируйте SSH-ключ Ed25519", pattern: /^ssh-keygen\s+-t\s+ed25519\s+(-C\s+"[^"]*"\s*)?$/, hint: "ssh-keygen -t ed25519 -C \"comment\"" },
+      { id: 8, desc: "Скопируйте SSH-ключ на сервер", pattern: /^ssh-copy-id\s+\S+@\S+\s*$/, hint: "ssh-copy-id user@host" }
+    ]
+  },
+  cups: {
+    title: "CUPS",
+    tasks: [
+      { id: 1, desc: "Просмотрите обнаруженные принтеры", pattern: /^lpinfo\s+-v\s*$/, hint: "lpinfo -v" },
+      { id: 2, desc: "Добавьте сетевой IPP-принтер", pattern: /^lpadmin\s+-p\s+\w+\s+-E\s+-v\s+ipp:\/\/\S+\s+-m\s+everywhere\s*$/, hint: "lpadmin -p Name -E -v ipp://server/ipp/print -m everywhere" },
+      { id: 3, desc: "Установите принтер по умолчанию", pattern: /^lpadmin\s+-d\s+\w+\s*$/, hint: "lpadmin -d <printer_name>" },
+      { id: 4, desc: "Просмотрите статус принтеров", pattern: /^lpstat\s+-p\s+-d\s*$/, hint: "lpstat -p -d" },
+      { id: 5, desc: "Распечатайте файл", pattern: /^lp\s+(-d\s+\w+\s+)?\S+\s*$/, hint: "lp [-d printer] file" },
+      { id: 6, desc: "Просмотрите очередь печати", pattern: /^lpq\s*$/, hint: "lpq" },
+      { id: 7, desc: "Отмените задание печати", pattern: /^cancel\s+\d+\s*$/, hint: "cancel <job_id>" }
+    ]
+  },
+  chrony: {
+    title: "chrony",
+    tasks: [
+      { id: 1, desc: "Просмотрите источники времени", pattern: /^chronyc\s+sources\s*$/, hint: "chronyc sources" },
+      { id: 2, desc: "Просмотрите источники с пояснениями", pattern: /^chronyc\s+sources\s+-v\s*$/, hint: "chronyc sources -v" },
+      { id: 3, desc: "Просмотрите информацию о синхронизации", pattern: /^chronyc\s+tracking\s*$/, hint: "chronyc tracking" },
+      { id: 4, desc: "Просмотрите статистику источников", pattern: /^chronyc\s+sourcestats\s*$/, hint: "chronyc sourcestats" },
+      { id: 5, desc: "Просмотрите активность chrony", pattern: /^chronyc\s+activity\s*$/, hint: "chronyc activity" },
+      { id: 6, desc: "Выполните принудительную подстройку времени", pattern: /^chronyc\s+makestep\s*$/, hint: "chronyc makestep" },
+      { id: 7, desc: "Просмотрите подключённых клиентов", pattern: /^chronyc\s+clients\s*$/, hint: "chronyc clients" }
+    ]
+  }
+};
+
+let currentScenario = null;
+let currentTaskIndex = 0;
+let completedTasks = [];
+let commandHistory = [];
+
+function loadScenario() {
+  const scenarioKey = document.getElementById('scenario').value;
+  if (!scenarioKey) {
+    document.getElementById('terminal-container').style.display = 'none';
+    document.getElementById('tasks-panel').style.display = 'none';
+    return;
+  }
+  currentScenario = scenarios[scenarioKey];
+  currentTaskIndex = 0;
+  completedTasks = [];
+  document.getElementById('terminal-container').style.display = 'block';
+  document.getElementById('tasks-panel').style.display = 'block';
+  document.getElementById('completion').style.display = 'none';
+  resetTerminal();
+  renderTasks();
+  updateProgress();
+  document.getElementById('command-input').focus();
+}
+
+function renderTasks() {
+  const list = document.getElementById('tasks-list');
+  list.innerHTML = '';
+  currentScenario.tasks.forEach((task, idx) => {
+    const div = document.createElement('div');
+    div.className = 'task-item';
+    if (completedTasks.includes(task.id)) div.className += ' completed';
+    else if (idx === currentTaskIndex) div.className += ' current';
+    div.innerHTML = (completedTasks.includes(task.id) ? '✅ ' : (idx === currentTaskIndex ? '▶ ' : '⬜ ')) +
+                    `<b>Задание ${task.id}:</b> ${task.desc}`;
+    list.appendChild(div);
+  });
+}
+
+function updateProgress() {
+  const total = currentScenario.tasks.length;
+  const done = completedTasks.length;
+  const percent = Math.round((done / total) * 100);
+  const bar = document.getElementById('progress');
+  bar.style.width = percent + '%';
+  bar.textContent = percent + '%';
+  if (percent === 100) {
+    document.getElementById('completion').style.display = 'block';
+    markScenarioCompleted();
+  }
+}
+
+function markScenarioCompleted() {
+  const key = 'simulator_' + document.getElementById('scenario').value + '_completed';
+  localStorage.setItem(key, 'true');
+  localStorage.setItem(key + '_date', new Date().toISOString());
+}
+
+function addTerminalLine(text, className) {
+  const terminal = document.getElementById('terminal');
+  const line = document.createElement('div');
+  line.className = 'terminal-line ' + (className || '');
+  line.textContent = text;
+  terminal.appendChild(line);
+  terminal.scrollTop = terminal.scrollHeight;
+}
+
+function processCommand(cmd) {
+  cmd = cmd.trim();
+  if (!cmd) return;
+  commandHistory.push(cmd);
+  addTerminalLine('$ ' + cmd, 'command');
+
+  if (cmd === 'help') {
+    addTerminalLine('Доступные команды:', 'hint');
+    addTerminalLine('• help — эта справка', 'hint');
+    addTerminalLine('• clear — очистить терминал', 'hint');
+    addTerminalLine('• status — показать прогресс', 'hint');
+    addTerminalLine('• hint — получить подсказку', 'hint');
+    addTerminalLine('Введите команду для текущего задания.', 'hint');
+    return;
+  }
+  if (cmd === 'clear') {
+    document.getElementById('terminal').innerHTML = '';
+    return;
+  }
+  if (cmd === 'status') {
+    addTerminalLine(`Прогресс: ${completedTasks.length}/${currentScenario.tasks.length} заданий`, 'output');
+    return;
+  }
+  if (cmd === 'hint') {
+    showHint();
+    return;
+  }
+
+  const currentTask = currentScenario.tasks[currentTaskIndex];
+  if (!currentTask) {
+    addTerminalLine('Все задания выполнены! 🎉', 'success');
+    return;
+  }
+
+  if (currentTask.pattern.test(cmd)) {
+    addTerminalLine('✓ Задание выполнено верно!', 'success');
+    addTerminalLine('Симулирую вывод команды...', 'output');
+    simulateOutput(cmd);
+    completedTasks.push(currentTask.id);
+    currentTaskIndex++;
+    renderTasks();
+    updateProgress();
+    if (currentTaskIndex < currentScenario.tasks.length) {
+      addTerminalLine('─────────────────────────────────────────────────', 'output');
+      addTerminalLine(`Следующее задание: ${currentScenario.tasks[currentTaskIndex].desc}`, 'hint');
+    }
+  } else {
+    addTerminalLine('✗ Команда не соответствует ожидаемому формату.', 'error');
+    addTerminalLine('Подсказка: ' + currentTask.hint, 'hint');
+  }
+}
+
+function simulateOutput(cmd) {
+  const outputs = {
+    'named-checkconf': 'OK — конфигурация корректна',
+    'named-checkzone': 'zone college.local/IN: loaded serial 2026121701\nOK',
+    'dig': ';; ANSWER SECTION:\nwww.college.local. 86400 IN A 192.168.10.10',
+    'systemctl restart': '[OK] Служба перезапущена',
+    'systemctl reload': '[OK] Конфигурация перезагружена',
+    'dhcpd -t': 'Configuration file syntax test: OK',
+    'dhclient': 'DHCPREQUEST on eth0 to 255.255.255.255 port 67\nDHCPACK from 192.168.20.1',
+    'showmount': 'Export list for 192.168.20.1:\n/srv/nfs/shared 192.168.20.0/24',
+    'mount': 'mount: mounted successfully',
+    'smbclient': 'Sharename Type Comment\n--------- ---- -------\nshared Disk Shared folder',
+    'rsync': 'sending incremental file list\n./\nfile.txt\nsent 100 bytes',
+    'exportfs': 'exporting 192.168.20.0/24:/srv/nfs/shared',
+    'samba-tool user': 'User student1 created',
+    'samba-tool group': 'Group created successfully',
+    'realm discover': 'college.local\ntype: kerberos\nrealm-name: COLLEGE.LOCAL',
+    'realm join': 'Successfully joined domain',
+    'kinit': 'Password for student1@COLLEGE.LOCAL:\n(билет получен)',
+    'klist': 'Ticket cache: FILE:/tmp/krb5cc_1000\nDefault principal: student1@COLLEGE.LOCAL',
+    'apache2ctl': 'Syntax OK',
+    'a2enmod': 'Enabling module ssl.\nTo activate: a2ensite ssl && systemctl reload apache2',
+    'a2ensite': 'Enabling site site.conf.\nTo activate: systemctl reload apache2',
+    'nginx -t': 'nginx: configuration file /etc/nginx/nginx.conf test is successful',
+    'curl': 'HTTP/2 200\nserver: nginx\ndate: Mon, 21 Dec 2026 10:00:00 GMT',
+    'openssl genrsa': 'Generating RSA private key, 2048 bit long modulus\n.....+++.....+++\n-----',
+    'openssl req': 'You are about to be asked to enter information...\n-----',
+    'openssl x509': 'Certificate:\n  Data:\n    Version: 3\n    Subject: CN=server',
+    './easyrsa init-pki': 'init-pki complete',
+    './easyrsa build-ca': 'Note: using Easy-RSA configuration from: ./vars\nGenerating RSA private key, 2048 bit...',
+    'ssh-keygen': 'Generating public/private ed25519 key pair.\nYour identification has been saved in /home/student/.ssh/id_ed25519.',
+    'ssh-copy-id': 'Number of key(s) added: 1\nNow try logging into the machine',
+    'lpinfo': 'device usb://HP/LaserJet\ndevice ipp://192.168.20.50/ipp/print',
+    'lpadmin': 'Printer added successfully',
+    'lpstat': 'printer HP_LaserJet is idle. enabled since Mon 21 Dec 2026',
+    'lp': 'request id is HP_LaserJet-1 (1 file(s))',
+    'lpq': 'HP_LaserJet is ready\nRank Owner Job File(s) Total Size\n1 student 1 test.txt 1024 bytes',
+    'cancel': 'Job cancelled',
+    'chronyc sources': 'MS Name/IP address Stratum Poll Reach LastRx\n^* ntp1.stratum1.ru 1 6 377 23',
+    'chronyc tracking': 'Reference ID: A1B2C3D4 (ntp1.stratum1.ru)\nStratum: 2\nSystem time: 0.000012345 seconds fast',
+    'chronyc sourcestats': 'Name/IP Address NP NR Span Frequency Skew Stability\nntp1.stratum1.ru 10 8 1000 +0.001 0.001 0.002',
+    'chronyc activity': '200 OK',
+    'chronyc makestep': 'Adjustment: 1.234567 seconds',
+    'chronyc clients': 'Hostname IPv4 Address NTP Auth',
+    'tcpdump': '10:00:00.000000 IP 192.168.10.20.53 > 192.168.10.10.12345: UDP, length 42'
+  };
+  for (const key in outputs) {
+    if (cmd.includes(key)) {
+      addTerminalLine(outputs[key], 'output');
+      return;
+    }
+  }
+  addTerminalLine('(команда выполнена)', 'output');
+}
+
+function showHint() {
+  if (!currentScenario || currentTaskIndex >= currentScenario.tasks.length) {
+    addTerminalLine('Нет текущего задания', 'hint');
+    return;
+  }
+  addTerminalLine('💡 ' + currentScenario.tasks[currentTaskIndex].hint, 'hint');
+}
+
+function resetTerminal() {
+  const terminal = document.getElementById('terminal');
+  terminal.innerHTML = '';
+  addTerminalLine('Добро пожаловать в интерактивный тренажёр Linux!', 'output');
+  if (currentScenario) {
+    addTerminalLine(`Сценарий: ${currentScenario.title}`, 'output');
+    addTerminalLine('Введите "help" для справки.', 'output');
+    addTerminalLine('─────────────────────────────────────────────────', 'output');
+    addTerminalLine(`Задание 1: ${currentScenario.tasks[0].desc}`, 'hint');
+  }
+  currentTaskIndex = 0;
+  completedTasks = [];
+  renderTasks();
+  updateProgress();
+}
+
+function getResults() {
+  return {
+    student: {
+      fio: document.getElementById('fio').value,
+      group: document.getElementById('group').value,
+      date: document.getElementById('date').value,
+      timestamp: new Date().toISOString()
+    },
+    scenario: currentScenario ? currentScenario.title : '',
+    scenarioKey: document.getElementById('scenario').value,
+    completedTasks: completedTasks,
+    totalTasks: currentScenario ? currentScenario.tasks.length : 0,
+    commandHistory: commandHistory,
+    percentComplete: currentScenario ? Math.round((completedTasks.length / currentScenario.tasks.length) * 100) : 0
+  };
+}
+
+function downloadJSON() {
+  if (!currentScenario) { alert('Выберите сценарий!'); return; }
+  const data = getResults();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'simulator_' + data.scenarioKey + '_' + (data.student.fio || 'student') + '.json';
+  a.click();
+}
+
+function downloadCSV() {
+  if (!currentScenario) { alert('Выберите сценарий!'); return; }
+  const data = getResults();
+  let csv = 'Поле;Значение\n';
+  csv += `ФИО;${data.student.fio}\n`;
+  csv += `Группа;${data.student.group}\n`;
+  csv += `Дата;${data.student.date}\n`;
+  csv += `Сценарий;${data.scenario}\n`;
+  csv += `Выполнено заданий;${data.completedTasks.length} из ${data.totalTasks}\n`;
+  csv += `Процент;${data.percentComplete}%\n\n`;
+  csv += '№;Команда\n';
+  data.commandHistory.forEach((cmd, i) => {
+    csv += `${i+1};${cmd}\n`;
+  });
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'simulator_' + data.scenarioKey + '_' + (data.student.fio || 'student') + '.csv';
+  a.click();
+}
+
+document.getElementById('command-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    const cmd = this.value;
+    this.value = '';
+    processCommand(cmd);
+  }
+});
+</script>
+
+</body>
+</html>

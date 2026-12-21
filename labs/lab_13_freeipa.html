@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №13. FreeIPA. Ввод клиентов. Пользователи и DNS</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .alt { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 10px 15px; margin: 10px 0; }
+  .astra { background: #e3f2fd; border-left: 4px solid #2196f3; padding: 10px 15px; margin: 10px 0; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; }
+  th { background: #1a4d7a; color: white; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_12_samba_dc.html">← ЛР №12</a> | <a href="../tests/test_04_dc.html">Тест №4 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №13<br>FreeIPA. Ввод клиентов. Пользователи и DNS</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>1 час</td><td>Альт Линукс / Астра Линукс 1.8</td><td>2 ВМ: ipa-server, client</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Освоить развёртывание FreeIPA, управление пользователями и группами через веб-интерфейс и CLI, ввод Linux-клиентов в домен FreeIPA.</p>
+
+<h2>🖥 Схема стенда</h2>
+<table>
+<tr><th>ВМ</th><th>Роль</th><th>IP</th><th>ОС</th></tr>
+<tr><td>ipa-server</td><td>FreeIPA-сервер</td><td>192.168.20.1</td><td>Альт / Астра</td></tr>
+<tr><td>client</td><td>Linux-клиент</td><td>192.168.20.20</td><td>Альт / Астра</td></tr>
+</table>
+
+<div class="warn">
+<b>⚠️ Перед началом работы:</b><br>
+1. Создайте snapshot обеих ВМ.<br>
+2. Убедитесь, что ВМ видят друг друга.<br>
+3. На ipa-server настроен DNS (см. ЛР №1-3).<br>
+4. На клиенте в <code>/etc/resolv.conf</code> указан DNS: <code>nameserver 192.168.20.1</code>.
+</div>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Установка FreeIPA (20 мин)</h3>
+
+<div class="alt">
+<b>🟢 Альт Линукс:</b>
+<pre><code>su -
+apt-get update
+apt-get install freeipa-server freeipa-server-dns</code></pre>
+</div>
+
+<div class="astra">
+<b>🔵 Астра Линукс 1.8:</b>
+<pre><code>su -
+apt update
+apt install freeipa-server freeipa-server-dns</code></pre>
+</div>
+
+<p>Запустите установку:</p>
+<pre><code>ipa-server-install --setup-dns</code></pre>
+
+<p>Ответьте на вопросы:</p>
+<ul>
+<li>Server host name: <code>ipa.college.local</code></li>
+<li>Please confirm the domain name: <code>college.local</code></li>
+<li>Please provide a realm name: <code>COLLEGE.LOCAL</code></li>
+<li>Password for Directory Manager: <code>P@ssw0rd</code></li>
+<li>IPA admin password: <code>P@ssw0rd</code></li>
+<li>Do you want to configure DNS forwarders? <code>yes</code></li>
+<li>DNS forwarder IP: <code>8.8.8.8</code></li>
+</ul>
+
+<p>Откройте порты в firewall:</p>
+<pre><code>firewall-cmd --permanent --add-service=freeipa-ldap
+firewall-cmd --permanent --add-service=freeipa-ldaps
+firewall-cmd --permanent --add-service=freeipa-trust
+firewall-cmd --reload</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 2. Управление через веб-интерфейс (15 мин)</h3>
+
+<p>Откройте браузер и перейдите по адресу:</p>
+<pre><code>https://ipa.college.local</code></pre>
+
+<p>Войдите как <code>admin</code> с паролем <code>P@ssw0rd</code>.</p>
+
+<p><b>Изучите разделы:</b></p>
+<ul>
+<li><b>IPA Server</b> → Configuration — настройки сервера</li>
+<li><b>IPA Server</b> → DNS — управление DNS-зонами</li>
+<li><b>Identity</b> → Users — управление пользователями</li>
+<li><b>Identity</b> → Groups — управление группами</li>
+<li><b>Policy</b> → Host-Based Access Control — HBAC-правила</li>
+</ul>
+</div>
+
+<div class="task">
+<h3>Задание 3. Создание пользователей (10 мин)</h3>
+
+<p>Получите билет Kerberos:</p>
+<pre><code>kinit admin</code></pre>
+
+<p>Создайте пользователей через CLI:</p>
+<pre><code>ipa user-add student3 --first=Student --last=Three --email=student3@college.local
+ipa user-add student4 --first=Student --last=Four
+ipa user-add teacher2 --first=Teacher --last=Two
+
+# Установите пароли
+ipa passwd student3
+# Введите новый пароль: P@ssw0rd
+
+# Создайте группы
+ipa group-add students --desc "Студенты"
+ipa group-add teachers --desc "Преподаватели"
+
+# Добавьте пользователей в группы
+ipa group-add-member students student3
+ipa group-add-member students student4
+ipa group-add-member teachers teacher2</code></pre>
+
+<p>Проверьте:</p>
+<pre><code>ipa user-find
+ipa group-show students</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 4. Ввод Linux-клиента (15 мин)</h3>
+
+<p>На клиентской ВМ установите пакеты:</p>
+<pre><code>apt-get install freeipa-client</code></pre>
+
+<p>Запустите установку клиента:</p>
+<pre><code>ipa-client-install</code></pre>
+
+<p>Ответьте на вопросы:</p>
+<ul>
+<li>Domain name: <code>college.local</code></li>
+<li>IPA server: <code>ipa.college.local</code></li>
+<li>Proceed with configuration? <code>yes</code></li>
+</ul>
+
+<p>Проверьте:</p>
+<pre><code>id student3@college.local
+getent passwd student3@college.local</code></pre>
+
+<p>Попробуйте войти под доменным пользователем:</p>
+<pre><code>su - student3@college.local
+# Пароль: P@ssw0rd
+whoami</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 5. Управление DNS через FreeIPA (10 мин)</h3>
+
+<p>Добавьте DNS-запись через CLI:</p>
+<pre><code>ipa dnsrecord-add college.local www --a-ip-address=192.168.20.10
+ipa dnsrecord-add college.local mail --a-ip-address=192.168.20.11</code></pre>
+
+<p>Проверьте:</p>
+<pre><code>ipa dnszone-find
+dig www.college.local @192.168.20.1</code></pre>
+
+<p>Или через веб-интерфейс:</p>
+<ol>
+<li>IPA Server → DNS → DNS Zones</li>
+<li>Выберите зону <code>college.local</code></li>
+<li>Add → Add DNS record</li>
+</ol>
+</div>
+
+<div class="task">
+<h3>Задание 6. Мониторинг и диагностика (10 мин)</h3>
+
+<p>Проверьте статус служб:</p>
+<pre><code>ipactl status</code></pre>
+
+<p>Проверьте Kerberos:</p>
+<pre><code>klist
+kinit student3@COLLEGE.LOCAL
+klist</code></pre>
+
+<p>Проверьте LDAP:</p>
+<pre><code>ldapsearch -x -H ldap://ipa.college.local -b "dc=college,dc=local"</code></pre>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Какие компоненты включает FreeIPA?</li>
+<li>Для чего нужен веб-интерфейс FreeIPA?</li>
+<li>Как создать пользователя через CLI?</li>
+<li>Чем отличается ввод клиента в FreeIPA от ввода в Samba DC?</li>
+<li>Как управлять DNS через FreeIPA?</li>
+<li>Для чего нужна команда <code>ipactl status</code>?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист</li>
+<li>Цель работы</li>
+<li>Схема стенда</li>
+<li>Ход работы с командами и скриншотами</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../labs/lab_12_samba_dc.html">← ЛР №12</a> | <a href="../tests/test_04_dc.html">Тест №4 →</a> | <a href="../assessment/pa_04_dc.html">Промежуточная аттестация →</a>
+</div>
+
+</body>
+</html>

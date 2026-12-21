@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №12. Samba DC. Ввод клиентов. Групповые политики</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .alt { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 10px 15px; margin: 10px 0; }
+  .astra { background: #e3f2fd; border-left: 4px solid #2196f3; padding: 10px 15px; margin: 10px 0; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; }
+  th { background: #1a4d7a; color: white; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../lectures/lecture_04_dc.html">← Лекция 4</a> | <a href="../labs/lab_13_freeipa.html">ЛР №13 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №12<br>Samba DC. Ввод клиентов. Групповые политики</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>2 часа</td><td>Альт Линукс / Астра Линукс 1.8</td><td>3 ВМ: DC, Linux-client, Windows-client</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Научиться развёртывать контроллер домена Samba AD DC, создавать пользователей и группы, вводить Linux- и Windows-клиенты в домен, настраивать групповые политики.</p>
+
+<h2>🖥 Схема стенда</h2>
+<table>
+<tr><th>ВМ</th><th>Роль</th><th>IP</th><th>ОС</th></tr>
+<tr><td>dc</td><td>Samba AD DC</td><td>192.168.20.1</td><td>Альт / Астра</td></tr>
+<tr><td>linux-client</td><td>Linux-клиент</td><td>192.168.20.20</td><td>Альт / Астра</td></tr>
+<tr><td>windows-client</td><td>Windows-клиент</td><td>192.168.20.30</td><td>Windows 10</td></tr>
+</table>
+
+<div class="warn">
+<b>⚠️ Перед началом работы:</b><br>
+1. Создайте snapshot всех ВМ.<br>
+2. Убедитесь, что все ВМ видят друг друга.<br>
+3. На DC настроен DNS-сервер (см. ЛР №1-3).<br>
+4. На всех клиентах в <code>/etc/resolv.conf</code> указан DNS: <code>nameserver 192.168.20.1</code>.
+</div>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Установка Samba DC (30 мин)</h3>
+
+<div class="alt">
+<b>🟢 Альт Линукс:</b>
+<pre><code>su -
+apt-get update
+apt-get install samba samba-dc</code></pre>
+</div>
+
+<div class="astra">
+<b>🔵 Астра Линукс 1.8:</b>
+<pre><code>su -
+apt update
+apt install samba samba-dc</code></pre>
+</div>
+
+<p>Создайте домен:</p>
+<pre><code>samba-tool domain provision --use-rfc2307 --interactive</code></pre>
+
+<p>Ответьте на вопросы:</p>
+<ul>
+<li>Realm: <code>COLLEGE.LOCAL</code></li>
+<li>Domain: <code>COLLEGE</code></li>
+<li>Server Role: <code>dc</code></li>
+<li>DNS backend: <code>SAMBA_INTERNAL</code></li>
+<li>DNS forwarder: <code>8.8.8.8</code></li>
+<li>Administrator password: <code>P@ssw0rd</code></li>
+</ul>
+
+<p>Скопируйте конфигурацию Kerberos:</p>
+<pre><code>cp /var/lib/samba/private/krb5.conf /etc/krb5.conf</code></pre>
+
+<p>Запустите службу:</p>
+<pre><code>systemctl enable samba-ad-dc
+systemctl start samba-ad-dc
+systemctl status samba-ad-dc</code></pre>
+
+<p>Проверьте порты:</p>
+<pre><code>netstat -tlnp | grep samba</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 2. Создание пользователей и групп (20 мин)</h3>
+
+<p>Создайте пользователей:</p>
+<pre><code>samba-tool user create student1 P@ssw0rd
+samba-tool user create student2 P@ssw0rd
+samba-tool user create teacher1 P@ssw0rd</code></pre>
+
+<p>Создайте группы:</p>
+<pre><code>samba-tool group add students
+samba-tool group add teachers
+samba-tool group addmembers students student1
+samba-tool group addmembers students student2
+samba-tool group addmembers teachers teacher1</code></pre>
+
+<p>Проверьте:</p>
+<pre><code>samba-tool user list
+samba-tool group list
+samba-tool group listmembers students</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 3. Ввод Linux-клиента в домен (30 мин)</h3>
+
+<p>На linux-client установите пакеты:</p>
+<pre><code>apt-get install realmd sssd adcli krb5-user</code></pre>
+
+<p>Проверьте обнаружение домена:</p>
+<pre><code>realm discover college.local</code></pre>
+
+<p>Введите клиент в домен:</p>
+<pre><code>realm join college.local -U Administrator
+# Пароль: P@ssw0rd</code></pre>
+
+<p>Проверьте:</p>
+<pre><code>id student1@college.local
+getent passwd student1@college.local</code></pre>
+
+<p>Настройте автоматическое создание домашних каталогов:</p>
+<pre><code>apt-get install libpam-modules libpam-krb5
+pam-auth-update
+# Отметьте "Create home directory on login"</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 4. Ввод Windows-клиента в домен (20 мин)</h3>
+
+<p>На windows-client:</p>
+<ol>
+<li>Откройте <b>System Properties</b> (Win+Pause → Change settings)</li>
+<li>Нажмите <b>Change</b> в разделе "Computer Name"</li>
+<li>Выберите <b>Domain</b> и введите: <code>COLLEGE</code></li>
+<li>Введите учётные данные: <code>Administrator</code> / <code>P@ssw0rd</code></li>
+<li>Перезагрузите компьютер</li>
+<li>Войдите как <code>COLLEGE\student1</code></li>
+</ol>
+
+<p>Проверьте:</p>
+<pre><code>whoami
+# Должно показать: college\student1</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 5. Групповые политики (20 мин)</h3>
+
+<p>С Windows-машины с RSAT (Remote Server Administration Tools):</p>
+<ol>
+<li>Откройте <b>Group Policy Management</b> (<code>gpmc.msc</code>)</li>
+<li>Подключитесь к домену <code>COLLEGE.LOCAL</code></li>
+<li>Создайте GPO: "Desktop Wallpaper"</li>
+<li>Настройте политику: User Configuration → Policies → Administrative Templates → Desktop → Desktop Wallpaper</li>
+<li>Примените GPO к OU "Students"</li>
+</ol>
+
+<p>На DC проверьте через CLI:</p>
+<pre><code>sudo samba-tool gpo list student1
+sudo samba-tool gpo listall</code></pre>
+
+<p>На Windows-клиенте обновите политики:</p>
+<pre><code>gpupdate /force</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 6. Мониторинг и диагностика (20 мин)</h3>
+
+<p>Проверьте статус домена:</p>
+<pre><code>samba-tool domain level show
+samba-tool domain exportkeytab /tmp/keytab
+klist -kte /tmp/keytab</code></pre>
+
+<p>Проверьте DNS:</p>
+<pre><code>host -t SRV _ldap._tcp.college.local
+host -t SRV _kerberos._tcp.college.local</code></pre>
+
+<p>Проверьте Kerberos:</p>
+<pre><code>kinit student1@COLLEGE.LOCAL
+klist</code></pre>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Какие порты использует Samba AD DC?</li>
+<li>Для чего нужен параметр <code>--use-rfc2307</code>?</li>
+<li>Как ввести Linux-клиент в домен Samba?</li>
+<li>Чем отличается ввод Windows-клиента от Linux-клиента?</li>
+<li>Как управлять групповыми политиками в Samba DC?</li>
+<li>Для чего нужен Kerberos в домене?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист</li>
+<li>Цель работы</li>
+<li>Схема стенда</li>
+<li>Ход работы с командами и скриншотами</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../lectures/lecture_04_dc.html">← Лекция 4</a> | <a href="../labs/lab_13_freeipa.html">ЛР №13 →</a> | <a href="../tests/test_04_dc.html">Тест №4 →</a>
+</div>
+
+</body>
+</html>

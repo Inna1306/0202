@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Лекция 5. Apache, Nginx, LAMP, reverse proxy</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .note { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .important { background: #f8d7da; border-left: 4px solid #dc3545; padding: 10px 15px; margin: 15px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; text-align: left; }
+  th { background: #1a4d7a; color: white; }
+  tr:nth-child(even) { background: #f5f7fa; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../labs/lab_14_lamp.html">Следующая: ЛР №14 →</a>
+</div>
+
+<h1>📖 Лекция 5. Apache, Nginx, LAMP, reverse proxy</h1>
+<p><b>Дисциплина:</b> МДК.02.02 «Программное обеспечение компьютерных сетей»<br>
+<b>Тема 2.5:</b> Веб-службы и reverse proxy<br>
+<b>Продолжительность:</b> 2 часа<br>
+<b>Преподаватель:</b> Соловцева И.А.</p>
+
+<h2>1. Понятие веб-сервера</h2>
+
+<h3>1.1. Определение и назначение</h3>
+<p><b>Веб-сервер</b> — программное обеспечение, принимающее HTTP-запросы от клиентов (браузеров) и отправляющее им HTTP-ответы с веб-страницами, файлами или другими данными.</p>
+
+<p><b>Основные функции веб-сервера:</b></p>
+<ul>
+<li>Обработка HTTP/HTTPS-запросов</li>
+<li>Отдача статического контента (HTML, CSS, JS, изображения)</li>
+<li>Выполнение динамического контента (PHP, Python, Perl)</li>
+<li>Управление виртуальными хостами</li>
+<li>Безопасность (SSL/TLS, аутентификация)</li>
+<li>Логирование запросов</li>
+</ul>
+
+<h3>1.2. Протоколы HTTP</h3>
+<table>
+<tr><th>Версия</th><th>Год</th><th>Особенности</th></tr>
+<tr><td><b>HTTP/1.0</b></td><td>1996</td><td>Одно соединение на запрос</td></tr>
+<tr><td><b>HTTP/1.1</b></td><td>1997</td><td>Keep-alive, pipelining, host headers</td></tr>
+<tr><td><b>HTTP/2</b></td><td>2015</td><td>Мультиплексирование, сжатие заголовков, приоритеты</td></tr>
+<tr><td><b>HTTP/3</b></td><td>2022</td><td>На основе QUIC (UDP), улучшенная производительность</td></tr>
+</table>
+
+<h3>1.3. Статический и динамический контент</h3>
+<p><b>Статический контент</b> — файлы, отдаваемые без изменений (HTML, CSS, JS, изображения). Обрабатывается быстро, не требует вычислительных ресурсов.</p>
+
+<p><b>Динамический контент</b> — страницы, генерируемые на лету скриптами (PHP, Python, Node.js). Требует выполнения кода, доступа к базе данных.</p>
+
+<h2>2. Apache HTTP Server</h2>
+
+<h3>2.1. История и архитектура</h3>
+<p><b>Apache</b> — самый распространённый веб-сервер с открытым исходным кодом. Разрабатывается с 1995 года Apache Software Foundation.</p>
+
+<p><b>Архитектура Apache:</b></p>
+<ul>
+<li><b>Модульная архитектура</b> — функциональность расширяется через модули</li>
+<li><b>MPM (Multi-Processing Modules)</b> — модели обработки запросов:
+  <ul>
+  <li><b>prefork</b> — каждый запрос в отдельном процессе</li>
+  <li><b>worker</b> — потоки внутри процессов</li>
+  <li><b>event</b> — асинхронная обработка (рекомендуется)</li>
+  </ul>
+</li>
+</ul>
+
+<h3>2.2. Установка и базовая настройка</h3>
+<pre><code># Установка
+apt-get install apache2
+systemctl enable apache2
+systemctl start apache2
+
+# Проверка
+curl http://localhost
+systemctl status apache2</code></pre>
+
+<h3>2.3. Структура конфигурации</h3>
+<table>
+<tr><th>Файл/каталог</th><th>Назначение</th></tr>
+<tr><td><code>/etc/apache2/apache2.conf</code></td><td>Главный конфигурационный файл</td></tr>
+<tr><td><code>/etc/apache2/ports.conf</code></td><td>Порты прослушивания</td></tr>
+<tr><td><code>/etc/apache2/sites-available/</code></td><td>Доступные виртуальные хосты</td></tr>
+<tr><td><code>/etc/apache2/sites-enabled/</code></td><td>Активные виртуальные хосты (симлинки)</td></tr>
+<tr><td><code>/etc/apache2/mods-available/</code></td><td>Доступные модули</td></tr>
+<tr><td><code>/etc/apache2/mods-enabled/</code></td><td>Активные модули</td></tr>
+<tr><td><code>/var/www/html/</code></td><td>Корневой каталог документов</td></tr>
+</table>
+
+<h3>2.4. Виртуальные хосты</h3>
+<p><b>Виртуальный хост</b> — позволяет размещать несколько сайтов на одном сервере.</p>
+
+<pre><code># /etc/apache2/sites-available/site1.conf
+&lt;VirtualHost *:80&gt;
+    ServerName site1.college.local
+    ServerAdmin webmaster@college.local
+    DocumentRoot /var/www/site1
+    
+    &lt;Directory /var/www/site1&gt;
+        Options Indexes FollowSymLinks
+        AllowOverride All
+        Require all granted
+    &lt;/Directory&gt;
+    
+    ErrorLog ${APACHE_LOG_DIR}/site1_error.log
+    CustomLog ${APACHE_LOG_DIR}/site1_access.log combined
+&lt;/VirtualHost&gt;
+
+# Активация
+a2ensite site1
+systemctl reload apache2</code></pre>
+
+<h3>2.5. Модули Apache</h3>
+<pre><code># Список доступных модулей
+a2query -m
+
+# Включение модуля
+a2enmod rewrite
+a2enmod ssl
+a2enmod headers
+
+# Отключение модуля
+a2dismod autoindex
+
+# Перезагрузка после изменения модулей
+systemctl reload apache2</code></pre>
+
+<p><b>Популярные модули:</b></p>
+<ul>
+<li><code>mod_rewrite</code> — переписывание URL</li>
+<li><code>mod_ssl</code> — поддержка HTTPS</li>
+<li><code>mod_php</code> — обработка PHP</li>
+<li><code>mod_proxy</code> — reverse proxy</li>
+<li><code>mod_headers</code> — управление HTTP-заголовками</li>
+</ul>
+
+<h2>3. Nginx</h2>
+
+<h3>3.1. История и архитектура</h3>
+<p><b>Nginx</b> — высокопроизводительный веб-сервер, разработанный Игорем Сысоевым в 2004 году. Основные особенности:</p>
+
+<ul>
+<li><b>Событийная архитектура</b> — асинхронная обработка запросов</li>
+<li><b>Низкое потребление памяти</b> — эффективно при высокой нагрузке</li>
+<li><b>Reverse proxy</b> — отличная поддержка проксирования</li>
+<li><b>Балансировка нагрузки</b> — встроенные механизмы</li>
+<li><b>Кеширование</b> — встроенный кеш прокси</li>
+</ul>
+
+<h3>3.2. Установка и базовая настройка</h3>
+<pre><code># Установка
+apt-get install nginx
+systemctl enable nginx
+systemctl start nginx
+
+# Проверка
+curl http://localhost
+systemctl status nginx</code></pre>
+
+<h3>3.3. Структура конфигурации</h3>
+<table>
+<tr><th>Файл/каталог</th><th>Назначение</th></tr>
+<tr><td><code>/etc/nginx/nginx.conf</code></td><td>Главный конфигурационный файл</td></tr>
+<tr><td><code>/etc/nginx/sites-available/</code></td><td>Доступные виртуальные хосты</td></tr>
+<tr><td><code>/etc/nginx/sites-enabled/</code></td><td>Активные виртуальные хосты</td></tr>
+<tr><td><code>/usr/share/nginx/html/</code></td><td>Корневой каталог по умолчанию</td></tr>
+</table>
+
+<h3>3.4. Виртуальные хосты (server blocks)</h3>
+<pre><code># /etc/nginx/sites-available/site1
+server {
+    listen 80;
+    server_name site1.college.local;
+    root /var/www/site1;
+    index index.html index.htm;
+    
+    location / {
+        try_files $uri $uri/ =404;
+    }
+    
+    location /api {
+        proxy_pass http://backend:8080;
+    }
+    
+    access_log /var/log/nginx/site1_access.log;
+    error_log /var/log/nginx/site1_error.log;
+}
+
+# Активация
+ln -s /etc/nginx/sites-available/site1 /etc/nginx/sites-enabled/
+nginx -t
+systemctl reload nginx</code></pre>
+
+<h3>3.5. Сравнение Apache и Nginx</h3>
+<table>
+<tr><th>Критерий</th><th>Apache</th><th>Nginx</th></tr>
+<tr><td><b>Архитектура</b></td><td>Процессы/потоки</td><td>Событийная (асинхронная)</td></tr>
+<tr><td><b>Производительность</b></td><td>Хорошая при низкой нагрузке</td><td>Отличная при высокой нагрузке</td></tr>
+<tr><td><b>Потребление памяти</b></td><td>Выше</td><td>Ниже</td></tr>
+<tr><td><b>Модульность</b></td><td>Динамическая загрузка</td><td>Компиляция модулей</td></tr>
+<tr><td><b>.htaccess</b></td><td>Поддерживается</td><td>Не поддерживается</td></tr>
+<tr><td><b>Reverse proxy</b></td><td>Через mod_proxy</td><td>Встроенная поддержка</td></tr>
+<tr><td><b>Применение</b></td><td>Традиционные веб-приложения</td><td>Высоконагруженные сайты, микросервисы</td></tr>
+</table>
+
+<h2>4. Reverse Proxy</h2>
+
+<h3>4.1. Понятие и назначение</h3>
+<p><b>Reverse proxy</b> — сервер, который принимает запросы от клиентов и перенаправляет их на backend-серверы. Клиент не знает о существовании backend-серверов.</p>
+
+<p><b>Преимущества reverse proxy:</b></p>
+<ul>
+<li><b>Безопасность</b> — скрытие внутренней инфраструктуры</li>
+<li><b>Балансировка нагрузки</b> — распределение запросов между серверами</li>
+<li><b>Кеширование</b> — ускорение ответа за счёт кеша</li>
+<li><b>SSL-терминация</b> — централизованное управление сертификатами</li>
+<li><b>Сжатие</b> — уменьшение трафика</li>
+</ul>
+
+<h3>4.2. Настройка Nginx как reverse proxy</h3>
+<pre><code>server {
+    listen 80;
+    server_name app.college.local;
+    
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        
+        # Таймауты
+        proxy_connect_timeout 60s;
+        proxy_send_timeout 60s;
+        proxy_read_timeout 60s;
+    }
+}</code></pre>
+
+<h3>4.3. Кеширование в Nginx</h3>
+<pre><code># Определение зоны кеша
+proxy_cache_path /var/cache/nginx levels=1:2 keys_zone=my_cache:10m max_size=1g inactive=60m;
+
+server {
+    listen 80;
+    server_name app.college.local;
+    
+    location / {
+        proxy_pass http://127.0.0.1:8080;
+        
+        # Включение кеша
+        proxy_cache my_cache;
+        proxy_cache_valid 200 60m;
+        proxy_cache_valid 404 1m;
+        
+        # Заголовки кеша
+        add_header X-Cache-Status $upstream_cache_status;
+        
+        # Условия кеша
+        proxy_cache_methods GET HEAD;
+        proxy_cache_use_stale error timeout updating;
+    }
+}</code></pre>
+
+<p><b>Статусы кеша:</b></p>
+<ul>
+<li><code>HIT</code> — ответ из кеша</li>
+<li><code>MISS</code> — ответ от backend, сохранён в кеш</li>
+<li><code>EXPIRED</code> — кеш устарел, получен новый ответ</li>
+<li><code>STALE</code> — использован устаревший кеш</li>
+<li><code>BYPASS</code> — кеш пропущен</li>
+</ul>
+
+<h2>5. Связка LAMP</h2>
+
+<h3>5.1. Понятие LAMP</h3>
+<p><b>LAMP</b> — аббревиатура стека технологий для разработки веб-приложений:</p>
+<ul>
+<li><b>L</b>inux — операционная система</li>
+<li><b>A</b>pache — веб-сервер</li>
+<li><b>M</b>ariaDB/MySQL — система управления базами данных</li>
+<li><b>P</b>HP — язык программирования</li>
+</ul>
+
+<p><b>Альтернативы:</b></p>
+<ul>
+<li><b>LEMP</b> — Linux + Nginx + MySQL + PHP</li>
+<li><b>LAPP</b> — Linux + Apache + PostgreSQL + PHP</li>
+<li><b>MERN</b> — MongoDB + Express + React + Node.js</li>
+</ul>
+
+<h3>5.2. Установка LAMP</h3>
+<pre><code># Установка компонентов
+apt-get install apache2 mariadb-server php libapache2-mod-php php-mysql
+
+# Запуск служб
+systemctl enable apache2 mariadb
+systemctl start apache2 mariadb
+
+# Проверка PHP
+echo "&lt;?php phpinfo(); ?&gt;" &gt; /var/www/html/info.php
+# Открыть http://server/info.php</code></pre>
+
+<h3>5.3. Настройка MariaDB</h3>
+<pre><code># Первоначальная настройка
+mysql_secure_installation
+
+# Создание базы данных
+mysql -u root -p
+CREATE DATABASE testdb;
+CREATE USER 'webuser'@'localhost' IDENTIFIED BY 'P@ssw0rd';
+GRANT ALL PRIVILEGES ON testdb.* TO 'webuser'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;</code></pre>
+
+<h3>5.4. Пример PHP-приложения</h3>
+<pre><code>&lt;?php
+// /var/www/html/test.php
+$host = 'localhost';
+$dbname = 'testdb';
+$username = 'webuser';
+$password = 'P@ssw0rd';
+
+try {
+    $pdo = new PDO("mysql:host=$host;dbname=$dbname", $username, $password);
+    $pdo-&gt;setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    
+    $stmt = $pdo-&gt;query("SELECT * FROM users");
+    while ($row = $stmt-&gt;fetch()) {
+        echo $row['name'] . "&lt;br&gt;";
+    }
+} catch (PDOException $e) {
+    echo "Ошибка: " . $e-&gt;getMessage();
+}
+?&gt;</code></pre>
+
+<h2>6. PHP и JavaScript</h2>
+
+<h3>6.1. Основы PHP</h3>
+<p><b>PHP (Hypertext Preprocessor)</b> — серверный язык программирования для создания динамических веб-страниц.</p>
+
+<pre><code>&lt;?php
+// Переменные
+$name = "Студент";
+$age = 20;
+
+// Условия
+if ($age &gt;= 18) {
+    echo "Совершеннолетний";
+} else {
+    echo "Несовершеннолетний";
+}
+
+// Циклы
+for ($i = 0; $i &lt; 5; $i++) {
+    echo "Итерация $i&lt;br&gt;";
+}
+
+// Массивы
+$students = ["Иванов", "Петров", "Сидоров"];
+foreach ($students as $student) {
+    echo "$student&lt;br&gt;";
+}
+?&gt;</code></pre>
+
+<h3>6.2. Интеграция PHP с Apache</h3>
+<p>Apache обрабатывает PHP через модуль <code>mod_php</code> или FastCGI.</p>
+
+<pre><code># Включение модуля PHP
+a2enmod php7.4  # или php8.0, php8.1
+
+# Настройка .htaccess для переписывания URL
+&lt;IfModule mod_rewrite.c&gt;
+    RewriteEngine On
+    RewriteBase /
+    RewriteRule ^index\.php$ - [L]
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteRule . /index.php [L]
+&lt;/IfModule&gt;</code></pre>
+
+<h3>6.3. Основы JavaScript</h3>
+<p><b>JavaScript</b> — клиентский язык программирования для интерактивности веб-страниц.</p>
+
+<pre><code>&lt;script&gt;
+// Переменные
+let name = "Студент";
+const age = 20;
+
+// Функции
+function greet(name) {
+    return "Привет, " + name + "!";
+}
+
+// События
+document.getElementById("button").addEventListener("click", function() {
+    alert(greet(name));
+});
+
+// AJAX-запрос
+fetch('/api/data')
+    .then(response =&gt; response.json())
+    .then(data =&gt; console.log(data));
+&lt;/script&gt;</code></pre>
+
+<h2>7. Lighttpd и Python-серверы</h2>
+
+<h3>7.1. Lighttpd</h3>
+<p><b>Lighttpd</b> — лёгкий веб-сервер, оптимизированный для высокой производительности. Используется во встраиваемых системах и высоконагруженных проектах.</p>
+
+<pre><code># Установка
+apt-get install lighttpd
+systemctl enable lighttpd
+systemctl start lighttpd</code></pre>
+
+<h3>7.2. Python-серверы</h3>
+<p><b>WSGI (Web Server Gateway Interface)</b> — стандарт взаимодействия Python-приложений с веб-серверами.</p>
+
+<p><b>Популярные WSGI-серверы:</b></p>
+<ul>
+<li><b>Gunicorn</b> — простой и быстрый</li>
+<li><b>uWSGI</b> — многофункциональный</li>
+<li><b>Daphne</b> — для асинхронных приложений</li>
+</ul>
+
+<pre><code># Установка Gunicorn
+apt-get install gunicorn3
+
+# Запуск Flask-приложения
+gunicorn3 -w 4 -b 127.0.0.1:8000 myapp:app
+
+# Nginx как reverse proxy для Gunicorn
+server {
+    listen 80;
+    server_name app.college.local;
+    
+    location / {
+        proxy_pass http://127.0.0.1:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+}</code></pre>
+
+<h2>8. Ключевые термины</h2>
+<p><b>Apache</b> — модульный веб-сервер. <b>Nginx</b> — событийный веб-сервер. <b>LAMP</b> — стек Linux+Apache+MySQL+PHP. <b>Reverse proxy</b> — прокси-сервер для backend. <b>Виртуальный хост</b> — несколько сайтов на одном сервере. <b>Кеширование</b> — хранение ответов для ускорения. <b>PHP</b> — серверный язык. <b>JavaScript</b> — клиентский язык. <b>WSGI</b> — стандарт Python-веба. <b>HTTP/2</b> — современная версия HTTP.</p>
+
+<h2>📝 Вопросы для самопроверки</h2>
+<ol>
+<li>Чем отличается Apache от Nginx?</li>
+<li>Что такое виртуальный хост?</li>
+<li>Для чего используется reverse proxy?</li>
+<li>Как настроить кеширование в Nginx?</li>
+<li>Что такое LAMP-стек?</li>
+<li>Как интегрировать PHP с Apache?</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../labs/lab_14_lamp.html">Следующая: ЛР №14 →</a> | <a href="../tests/test_05_web.html">Пройти тест →</a>
+</div>
+
+</body>
+</html>

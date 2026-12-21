@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Лекция 4. Контроллеры домена в Linux. Kerberos, Radius</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .note { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .important { background: #f8d7da; border-left: 4px solid #dc3545; padding: 10px 15px; margin: 15px 0; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; text-align: left; }
+  th { background: #1a4d7a; color: white; }
+  tr:nth-child(even) { background: #f5f7fa; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../labs/lab_12_samba_dc.html">Следующая: ЛР №12 →</a>
+</div>
+
+<h1>📖 Лекция 4. Контроллеры домена в Linux. Kerberos, Radius</h1>
+<p><b>Дисциплина:</b> МДК.02.02 «Программное обеспечение компьютерных сетей»<br>
+<b>Тема 2.4:</b> Контроллеры домена Samba DC и FreeIPA<br>
+<b>Продолжительность:</b> 2 часа<br>
+<b>Преподаватель:</b> Соловцева И.А.</p>
+
+<h2>1. Понятие контроллера домена</h2>
+
+<h3>1.1. Определение и назначение</h3>
+<p><b>Контроллер домена (Domain Controller, DC)</b> — сервер, обеспечивающий централизованную аутентификацию и авторизацию пользователей, компьютеров и ресурсов в сети. DC хранит базу данных учётных записей и применяет политики безопасности.</p>
+
+<p><b>Функции контроллера домена:</b></p>
+<ul>
+<li>Централизованная аутентификация пользователей</li>
+<li>Управление учётными записями (создание, удаление, блокировка)</li>
+<li>Применение групповых политик (GPO)</li>
+<li>Управление доступом к ресурсам</li>
+<li>Синхронизация времени (Kerberos)</li>
+<li>Интеграция DNS-службы</li>
+</ul>
+
+<h3>1.2. Active Directory vs Linux-решения</h3>
+<table>
+<tr><th>Решение</th><th>Разработчик</th><th>Особенности</th></tr>
+<tr><td><b>Active Directory</b></td><td>Microsoft</td><td>Стандарт де-факто, полная совместимость с Windows</td></tr>
+<tr><td><b>Samba AD DC</b></td><td>Samba Team</td><td>Совместимость с AD, работает на Linux</td></tr>
+<tr><td><b>FreeIPA</b></td><td>Red Hat</td><td>Интегрированное решение: LDAP + Kerberos + DNS + NTP</td></tr>
+<tr><td><b>389 Directory Server</b></td><td>Red Hat</td><td>LDAP-сервер, основа FreeIPA</td></tr>
+</table>
+
+<h2>2. Samba AD DC (Domain Controller)</h2>
+
+<h3>2.1. Назначение и возможности</h3>
+<p><b>Samba AD DC</b> — реализация контроллера домена Active Directory в Linux. Обеспечивает полную совместимость с Windows-клиентами и инструментами управления (RSAT, GPO).</p>
+
+<p><b>Возможности Samba AD DC:</b></p>
+<ul>
+<li>Полная совместимость с протоколами AD (LDAP, Kerberos, DNS, SMB)</li>
+<li>Поддержка групповых политик (GPO)</li>
+<li>Управление пользователями и группами через <code>samba-tool</code></li>
+<li>Интеграция с Windows-доменами</li>
+<li>Поддержка доверительных отношений (trust)</li>
+<li>Репликация между контроллерами</li>
+</ul>
+
+<h3>2.2. Архитектура Samba AD DC</h3>
+<p>Samba AD DC включает следующие компоненты:</p>
+<ul>
+<li><b>samba-ad-dc</b> — основная служба контроллера домена</li>
+<li><b>LDAP</b> — каталог учётных записей (порт 389, 636)</li>
+<li><b>Kerberos (KDC)</b> — служба аутентификации (порт 88)</li>
+<li><b>DNS</b> — встроенный DNS-сервер (порт 53)</li>
+<li><b>SMB</b> — файловый сервер (порт 445)</li>
+</ul>
+
+<h3>2.3. Установка и развёртывание</h3>
+<pre><code># Установка пакетов
+apt-get install samba samba-dc
+
+# Создание домена
+samba-tool domain provision --use-rfc2307 --interactive
+# Realm: COLLEGE.LOCAL
+# Domain: COLLEGE
+# Admin password: P@ssw0rd
+
+# Копирование конфигурации Kerberos
+cp /var/lib/samba/private/krb5.conf /etc/krb5.conf
+
+# Запуск службы
+systemctl enable samba-ad-dc
+systemctl start samba-ad-dc</code></pre>
+
+<h3>2.4. Управление через samba-tool</h3>
+<pre><code># Управление пользователями
+samba-tool user create student1 P@ssw0rd
+samba-tool user list
+samba-tool user delete student1
+samba-tool user setpassword student1
+
+# Управление группами
+samba-tool group add teachers
+samba-tool group addmembers teachers student1
+samba-tool group list
+
+# Управление DNS
+samba-tool dns add COLLEGE.LOCAL @ A www 192.168.20.10
+samba-tool dns query COLLEGE.LOCAL @ A</code></pre>
+
+<h3>2.5. Ввод клиентов в домен</h3>
+
+<p><b>Linux-клиент через realmd:</b></p>
+<pre><code>apt-get install realmd sssd adcli krb5-user
+realm discover college.local
+realm join college.local -U Administrator
+id student1@college.local
+getent passwd student1@college.local</code></pre>
+
+<p><b>Windows-клиент:</b></p>
+<ol>
+<li>System → Change settings → Computer Name → Change</li>
+<li>Выбрать «Domain» и ввести <code>COLLEGE</code></li>
+<li>Ввести учётные данные администратора домена</li>
+<li>Перезагрузить компьютер</li>
+</ol>
+
+<h3>2.6. Групповые политики (GPO)</h3>
+<p>Групповые политики позволяют централизованно управлять настройками клиентов. Управление через:</p>
+<ul>
+<li><b>RSAT (Remote Server Administration Tools)</b> — с Windows-машины</li>
+<li><b>samba-tool gpo</b> — из командной строки</li>
+</ul>
+
+<pre><code># Создание GPO
+sudo samba-tool gpo create "Desktop Wallpaper"
+
+# Применение GPO к OU
+sudo samba-tool gpo setlink "Desktop Wallpaper" "OU=Students,DC=college,DC=local"
+
+# Список GPO
+sudo samba-tool gpo list student1</code></pre>
+
+<h2>3. FreeIPA</h2>
+
+<h3>3.1. Назначение и архитектура</h3>
+<p><b>FreeIPA (Identity, Policy, Audit)</b> — интегрированное решение для управления идентификацией в Linux-средах. Разработано Red Hat как открытая альтернатива Active Directory.</p>
+
+<p><b>Компоненты FreeIPA:</b></p>
+<ul>
+<li><b>389 Directory Server</b> — LDAP-сервер (порт 389, 636)</li>
+<li><b>Kerberos (MIT Kerberos)</b> — аутентификация (порт 88, 464)</li>
+<li><b>DNS (BIND)</b> — служба имён (порт 53)</li>
+<li><b>NTP (chrony)</b> — синхронизация времени (порт 123)</li>
+<li><b>Apache</b> — веб-интерфейс управления (порт 443)</li>
+<li><b>Dogtag</b> — центр сертификации (опционально)</li>
+</ul>
+
+<h3>3.2. Преимущества FreeIPA</h3>
+<ul>
+<li>Полностью открытое ПО</li>
+<li>Удобный веб-интерфейс</li>
+<li>Интеграция всех служб «из коробки»</li>
+<li>Поддержка HBAC (Host-Based Access Control)</li>
+<li>Управление sudo-правилами</li>
+<li>Интеграция с Active Directory (trust)</li>
+</ul>
+
+<h3>3.3. Установка FreeIPA</h3>
+<pre><code># Установка пакетов
+apt-get install freeipa-server freeipa-server-dns
+
+# Настройка сервера
+ipa-server-install --setup-dns
+# Domain: college.local
+# Realm: COLLEGE.LOCAL
+# Admin password: P@ssw0rd
+# DNS forwarder: 8.8.8.8
+
+# Открытие портов в firewall
+firewall-cmd --permanent --add-service=freeipa-ldap
+firewall-cmd --permanent --add-service=freeipa-ldaps
+firewall-cmd --permanent --add-service=freeipa-trust
+firewall-cmd --reload</code></pre>
+
+<h3>3.4. Управление через веб-интерфейс</h3>
+<p>Откройте <code>https://ipa.college.local</code> и войдите как <code>admin</code>.</p>
+
+<p><b>Возможности веб-интерфейса:</b></p>
+<ul>
+<li>Управление пользователями и группами</li>
+<li>Управление хостами и службами</li>
+<li>Настройка DNS-зон</li>
+<li>Управление политиками (HBAC, sudo)</li>
+<li>Просмотр журналов аудита</li>
+</ul>
+
+<h3>3.5. Управление через CLI</h3>
+<pre><code># Получение билета Kerberos
+kinit admin
+
+# Управление пользователями
+ipa user-add student2 --first=Student --last=Two
+ipa user-find
+ipa user-disable student2
+
+# Управление группами
+ipa group-add teachers --desc "Преподаватели"
+ipa group-add-member teachers student2
+
+# Управление хостами
+ipa host-add client1.college.local --ip-address=192.168.20.20
+ipa hostgroup-add webservers
+ipa hostgroup-add-member webservers client1.college.local</code></pre>
+
+<h3>3.6. Ввод клиентов в FreeIPA</h3>
+<pre><code># Установка клиента
+apt-get install freeipa-client
+
+# Настройка клиента
+ipa-client-install
+# Domain: college.local
+# Server: ipa.college.local
+# Proceed with configuration: yes
+
+# Проверка
+id student2@college.local
+getent passwd student2@college.local</code></pre>
+
+<h2>4. Протокол Kerberos</h2>
+
+<h3>4.1. Назначение Kerberos</h3>
+<p><b>Kerberos</b> — сетевой протокол аутентификации, использующий симметричное шифрование и доверенную третью сторону (KDC — Key Distribution Center). Обеспечивает безопасную аутентификацию в незащищённых сетях.</p>
+
+<h3>4.2. Архитектура Kerberos</h3>
+<p>Kerberos включает три компонента:</p>
+<ul>
+<li><b>Клиент</b> — пользователь или служба</li>
+<li><b>KDC (Key Distribution Center)</b> — центр распределения ключей, состоит из:
+  <ul>
+  <li><b>AS (Authentication Server)</b> — сервер аутентификации</li>
+  <li><b>TGS (Ticket Granting Server)</b> — сервер выдачи билетов</li>
+  </ul>
+</li>
+<li><b>Сервер приложений</b> — защищаемый ресурс</li>
+</ul>
+
+<h3>4.3. Процесс аутентификации Kerberos</h3>
+<ol>
+<li><b>Запрос TGT (Ticket Granting Ticket):</b>
+   <ul>
+   <li>Клиент отправляет AS запрос с именем пользователя</li>
+   <li>AS проверяет учётные данные и выдаёт TGT (зашифрован ключом пользователя)</li>
+   </ul>
+</li>
+<li><b>Запрос TGS (Service Ticket):</b>
+   <ul>
+   <li>Клиент отправляет TGS запрос с TGT и именем службы</li>
+   <li>TGS проверяет TGT и выдаёт служебный билет (Service Ticket)</li>
+   </ul>
+</li>
+<li><b>Доступ к службе:</b>
+   <ul>
+   <li>Клиент отправляет серверу приложений Service Ticket</li>
+   <li>Сервер проверяет билет и предоставляет доступ</li>
+   </ul>
+</li>
+</ol>
+
+<div class="note">
+<b>Аналогия:</b> Представьте, что вы приходите в закрытый клуб. Сначала вы показываете паспорт охраннику на входе (AS) и получаете пропуск (TGT). Затем идёте к администратору (TGS), показываете пропуск и получаете билет на конкретное мероприятие (Service Ticket). Наконец, показываете билет на входе в зал (сервер приложений).
+</div>
+
+<h3>4.4. Утилиты Kerberos</h3>
+<pre><code># Получение билета
+kinit student1@COLLEGE.LOCAL
+
+# Просмотр билетов
+klist
+
+# Удаление билетов
+kdestroy
+
+# Проверка конфигурации
+klist -kte /etc/krb5.keytab</code></pre>
+
+<h3>4.5. Конфигурация Kerberos</h3>
+<p>Файл <code>/etc/krb5.conf</code>:</p>
+<pre><code>[libdefaults]
+    default_realm = COLLEGE.LOCAL
+    dns_lookup_realm = true
+    dns_lookup_kdc = true
+
+[realms]
+    COLLEGE.LOCAL = {
+        kdc = dc.college.local
+        admin_server = dc.college.local
+    }
+
+[domain_realm]
+    .college.local = COLLEGE.LOCAL
+    college.local = COLLEGE.LOCAL</code></pre>
+
+<h2>5. Протокол RADIUS</h2>
+
+<h3>5.1. Назначение RADIUS</h3>
+<p><b>RADIUS (Remote Authentication Dial-In User Service)</b> — протокол для централизованной аутентификации, авторизации и учёта (AAA — Authentication, Authorization, Accounting). Применяется для:</p>
+<ul>
+<li>Аутентификация Wi-Fi (WPA2-Enterprise)</li>
+<li>VPN-подключения</li>
+<li>Коммутаторы и маршрутизаторы (802.1X)</li>
+<li>Удалённый доступ (PPP, PPPoE)</li>
+</ul>
+
+<h3>5.2. Архитектура RADIUS</h3>
+<p>RADIUS включает три компонента:</p>
+<ul>
+<li><b>RADIUS-клиент (NAS — Network Access Server)</b> — точка доступа Wi-Fi, VPN-сервер, коммутатор</li>
+<li><b>RADIUS-сервер</b> — проверяет учётные данные</li>
+<li><b>База данных пользователей</b> — LDAP, Active Directory, локальная база</li>
+</ul>
+
+<h3>5.3. FreeRADIUS</h3>
+<p><b>FreeRADIUS</b> — самая распространённая реализация RADIUS-сервера для Linux.</p>
+
+<pre><code># Установка
+apt-get install freeradius freeradius-utils
+
+# Настройка клиентов
+nano /etc/freeradius/3.0/clients.conf
+client 192.168.20.0/24 {
+    secret = testing123
+    shortname = wifi-ap
+}
+
+# Настройка пользователей
+nano /etc/freeradius/3.0/users
+student1 Cleartext-Password := "P@ssw0rd"
+
+# Запуск
+systemctl enable freeradius
+systemctl start freeradius</code></pre>
+
+<h3>5.4. Связка RADIUS + Kerberos</h3>
+<p>FreeRADIUS может использовать Kerberos для аутентификации пользователей:</p>
+
+<pre><code># Настройка EAP-TLS в FreeRADIUS
+nano /etc/freeradius/3.0/mods-available/eap
+
+eap {
+    default_eap_type = peap
+    tls {
+        ca_file = /etc/ssl/certs/college-ca.crt
+        certificate_file = /etc/ssl/certs/radius.college.local.crt
+        private_key_file = /etc/ssl/private/radius.college.local.key
+    }
+}
+
+# Интеграция с Kerberos
+nano /etc/freeradius/3.0/mods-available/krb5
+krb5 {
+    keytab = /etc/krb5.keytab
+}</code></pre>
+
+<h2>6. Сравнение Samba DC и FreeIPA</h2>
+
+<table>
+<tr><th>Критерий</th><th>Samba AD DC</th><th>FreeIPA</th></tr>
+<tr><td><b>Совместимость с Windows</b></td><td>Полная (AD-совместимый)</td><td>Ограниченная (через trust)</td></tr>
+<tr><td><b>Управление GPO</b></td><td>Полное (через RSAT)</td><td>Нет</td></tr>
+<tr><td><b>Веб-интерфейс</b></td><td>Нет (только CLI)</td><td>Полноценный</td></tr>
+<tr><td><b>Интеграция служб</b></td><td>LDAP + Kerberos + DNS</td><td>LDAP + Kerberos + DNS + NTP + CA</td></tr>
+<tr><td><b>Управление Linux-клиентами</b></td><td>Хорошее</td><td>Отличное (нативное)</td></tr>
+<tr><td><b>Сложность развёртывания</b></td><td>Средняя</td><td>Простая (один установщик)</td></tr>
+<tr><td><b>Применение</b></td><td>Смешанные среды (Windows + Linux)</td><td>Преимущественно Linux-среды</td></tr>
+</table>
+
+<h2>7. Ключевые термины</h2>
+<p><b>DC (Domain Controller)</b> — контроллер домена. <b>AD (Active Directory)</b> — служба каталогов Microsoft. <b>Samba AD DC</b> — реализация AD в Linux. <b>FreeIPA</b> — интегрированное решение для управления идентификацией. <b>Kerberos</b> — протокол аутентификации. <b>KDC</b> — центр распределения ключей. <b>TGT</b> — билет для получения билетов. <b>TGS</b> — сервер выдачи билетов. <b>RADIUS</b> — протокол AAA. <b>GPO</b> — групповые политики. <b>LDAP</b> — протокол доступа к каталогам. <b>HBAC</b> — управление доступом на основе хостов.</p>
+
+<h2>📝 Вопросы для самопроверки</h2>
+<ol>
+<li>Чем отличается Samba DC от FreeIPA?</li>
+<li>Опишите процесс аутентификации Kerberos.</li>
+<li>Для чего используется RADIUS?</li>
+<li>Как ввести Linux-клиент в домен Samba?</li>
+<li>Какие компоненты включает FreeIPA?</li>
+<li>Как управлять групповыми политиками в Samba DC?</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../labs/lab_12_samba_dc.html">Следующая: ЛР №12 →</a> | <a href="../tests/test_04_dc.html">Пройти тест →</a>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Промежуточная аттестация по теме 2.4 — Контроллеры домена (Решения)</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .solution { background: #e8f5e9; padding: 20px; margin: 20px 0; border-radius: 8px; border-left: 5px solid #4caf50; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  .warning-box { background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 20px 0; border-radius: 5px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../assessment/pa_04_dc.html">← Задания ПА</a> | <a href="../lectures/lecture_04_dc.html">Лекция 4</a>
+</div>
+
+<div class="warning-box">
+<b>⚠️ ВНИМАНИЕ:</b> Этот файл содержит решения промежуточной аттестации. Предназначен только для преподавателя. Не распространяйте среди студентов!
+</div>
+
+<h1>✅ Решения промежуточной аттестации по теме 2.4</h1>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 1</h2>
+
+<h3>Вопрос 1 (3 балла) — Samba DC</h3>
+<p><b>Samba AD DC</b> — реализация контроллера домена Active Directory в Linux. Обеспечивает полную совместимость с Windows-клиентами и инструментами управления.</p>
+<p><b>Преимущества:</b></p>
+<ul>
+<li>Полная совместимость с протоколами AD (LDAP, Kerberos, DNS, SMB)</li>
+<li>Поддержка групповых политик (GPO)</li>
+<li>Управление через <code>samba-tool</code> и RSAT</li>
+<li>Интеграция с Windows-доменами</li>
+<li>Репликация между контроллерами</li>
+<li>Работает на Linux (открытое ПО)</li>
+</ul>
+<p><b>Критерии:</b> 3 балла — полное описание с преимуществами; 2 балла — с неточностями; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — Kerberos</h3>
+<p><b>Kerberos</b> — протокол аутентификации с использованием симметричного шифрования и доверенной третьей стороны (KDC).</p>
+<p><b>Этапы аутентификации:</b></p>
+<ol>
+<li><b>Запрос TGT:</b> клиент → AS (Authentication Server) → получает Ticket Granting Ticket</li>
+<li><b>Запрос Service Ticket:</b> клиент → TGS (Ticket Granting Server) с TGT → получает Service Ticket</li>
+<li><b>Доступ к службе:</b> клиент → сервер приложений с Service Ticket → получает доступ</li>
+</ol>
+<p><b>Критерии:</b> 3 балла — полное описание всех этапов; 2 балла — с неточностями; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<pre><code># Установка Samba DC
+apt-get install samba samba-dc
+
+# Создание домена
+samba-tool domain provision --use-rfc2307 --interactive
+# Realm: TEST.LOCAL
+# Domain: TEST
+# Admin password: P@ssw0rd
+
+# Копирование Kerberos
+cp /var/lib/samba/private/krb5.conf /etc/krb5.conf
+
+# Запуск
+systemctl enable samba-ad-dc
+systemctl start samba-ad-dc
+
+# Создание пользователей
+samba-tool user create user1 P@ssw0rd
+samba-tool user create user2 P@ssw0rd
+
+# Создание группы
+samba-tool group add testgroup
+samba-tool group addmembers testgroup user1
+samba-tool group addmembers testgroup user2
+
+# Проверка
+samba-tool user list
+samba-tool group listmembers testgroup
+
+# Ввод Linux-клиента
+apt-get install realmd sssd adcli krb5-user
+realm discover test.local
+realm join test.local -U Administrator
+id user1@test.local</code></pre>
+<p><b>Критерии:</b> 4 балла — полная конфигурация с проверкой; 3 балла — с мелкими ошибками; 2 балла — частичное; 1 балл — минимальное; 0 баллов — неверное.</p>
+</div>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 2</h2>
+
+<h3>Вопрос 1 (3 балла) — FreeIPA</h3>
+<p><b>FreeIPA (Identity, Policy, Audit)</b> — интегрированное решение для управления идентификацией в Linux-средах.</p>
+<p><b>Компоненты FreeIPA:</b></p>
+<ul>
+<li><b>389 Directory Server</b> — LDAP-сервер</li>
+<li><b>Kerberos (MIT Kerberos)</b> — аутентификация</li>
+<li><b>DNS (BIND)</b> — служба имён</li>
+<li><b>NTP (chrony)</b> — синхронизация времени</li>
+<li><b>Apache</b> — веб-интерфейс управления</li>
+<li><b>Dogtag</b> — центр сертификации (опционально)</li>
+</ul>
+<p><b>Критерии:</b> 3 балла — полное описание всех компонентов; 2 балла — 3-4 компонента; 1 балл — 1-2 компонента; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — RADIUS</h3>
+<p><b>RADIUS (Remote Authentication Dial-In User Service)</b> — протокол для централизованной аутентификации, авторизации и учёта (AAA).</p>
+<p><b>Сценарии применения:</b></p>
+<ul>
+<li>Аутентификация Wi-Fi (WPA2-Enterprise)</li>
+<li>VPN-подключения</li>
+<li>Коммутаторы и маршрутизаторы (802.1X)</li>
+<li>Удалённый доступ (PPP, PPPoE)</li>
+</ul>
+<p><b>Критерии:</b> 3 балла — полное описание с примерами; 2 балла — описание без примеров; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<pre><code># Установка FreeIPA
+apt-get install freeipa-server freeipa-server-dns
+
+# Настройка сервера
+ipa-server-install --setup-dns
+# Domain: college.local
+# Realm: COLLEGE.LOCAL
+# Admin password: P@ssw0rd
+
+# Получение билета
+kinit admin
+
+# Создание пользователей
+ipa user-add user1 --first=User --last=One
+ipa user-add user2 --first=User --Last=Two
+ipa user-add user3 --first=User --Last=Three
+
+# Создание групп
+ipa group-add group1 --desc "Группа 1"
+ipa group-add group2 --desc "Группа 2"
+
+# Добавление в группы
+ipa group-add-member group1 user1
+ipa group-add-member group1 user2
+ipa group-add-member group2 user3
+
+# Проверка
+ipa user-find
+ipa group-show group1
+
+# Ввод Linux-клиента
+apt-get install freeipa-client
+ipa-client-install
+# Domain: college.local
+# Server: ipa.college.local
+
+# Проверка на клиенте
+id user1@college.local</code></pre>
+<p><b>Критерии:</b> 4 балла — полная конфигурация с проверкой; 3 балла — с мелкими ошибками; 2 балла — частичное; 1 балл — минимальное; 0 баллов — неверное.</p>
+</div>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 3</h2>
+
+<h3>Вопрос 1 (3 балла) — Сравнение Samba DC и FreeIPA</h3>
+<table>
+<tr><th>Критерий</th><th>Samba AD DC</th><th>FreeIPA</th></tr>
+<tr><td><b>Совместимость с Windows</b></td><td>Полная (AD-совместимый)</td><td>Ограниченная (через trust)</td></tr>
+<tr><td><b>Управление GPO</b></td><td>Полное (через RSAT)</td><td>Нет</td></tr>
+<tr><td><b>Веб-интерфейс</b></td><td>Нет (только CLI)</td><td>Полноценный</td></tr>
+<tr><td><b>Интеграция служб</b></td><td>LDAP + Kerberos + DNS</td><td>LDAP + Kerberos + DNS + NTP + CA</td></tr>
+<tr><td><b>Управление Linux-клиентами</b></td><td>Хорошее</td><td>Отличное (нативное)</td></tr>
+<tr><td><b>Применение</b></td><td>Смешанные среды (Windows + Linux)</td><td>Преимущественно Linux-среды</td></tr>
+</table>
+<p><b>Критерии:</b> 3 балла — полное сравнение; 2 балла — с неточностями; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — Групповые политики в Samba</h3>
+<p><b>Групповые политики (GPO)</b> позволяют централизованно управлять настройками клиентов.</p>
+<p><b>Настройка GPO:</b></p>
+<ol>
+<li>С Windows-машины с RSAT откройте <code>gpmc.msc</code></li>
+<li>Подключитесь к домену Samba</li>
+<li>Создайте GPO и настройте параметры</li>
+<li>Примените GPO к OU (Organizational Unit)</li>
+</ol>
+<p><b>Через CLI:</b></p>
+<pre><code>samba-tool gpo create "Policy Name"
+samba-tool gpo setlink "Policy Name" "OU=Users,DC=college,DC=local"
+samba-tool gpo list username</code></pre>
+<p><b>Критерии:</b> 3 балла — полное описание с примерами; 2 балла — описание без примеров; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<pre><code># Установка FreeRADIUS
+apt-get install freeradius freeradius-utils
+
+# Настройка клиентов
+nano /etc/freeradius/3.0/clients.conf
+client 192.168.20.0/24 {
+    secret = testing123
+    shortname = wifi-ap
+}
+
+# Настройка EAP с Kerberos
+nano /etc/freeradius/3.0/mods-available/eap
+eap {
+    default_eap_type = peap
+    tls {
+        ca_file = /etc/ssl/certs/college-ca.crt
+        certificate_file = /etc/ssl/certs/radius.college.local.crt
+        private_key_file = /etc/ssl/private/radius.college.local.key
+    }
+}
+
+# Интеграция с Kerberos
+nano /etc/freeradius/3.0/mods-available/krb5
+krb5 {
+    keytab = /etc/krb5.keytab
+}
+
+# Включение модулей
+ln -s /etc/freeradius/3.0/mods-available/krb5 /etc/freeradius/3.0/mods-enabled/
+ln -s /etc/freeradius/3.0/mods-available/eap /etc/freeradius/3.0/mods-enabled/
+
+# Запуск
+systemctl enable freeradius
+systemctl start freeradius
+
+# Тест
+radtest student1 P@ssw0rd 127.0.0.1 0 testing123</code></pre>
+<p><b>Критерии:</b> 4 балла — полная конфигурация с тестом; 3 балла — с мелкими ошибками; 2 балла — частичное; 1 балл — минимальное; 0 баллов — неверное.</p>
+</div>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../assessment/pa_04_dc.html">← Задания ПА</a> | <a href="../lectures/lecture_04_dc.html">Лекция 4</a>
+</div>
+
+</body>
+</html>

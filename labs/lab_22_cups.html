@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №22. Установка и настройка CUPS</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; }
+  th { background: #1a4d7a; color: white; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../lectures/lecture_07_cups.html">← Лекция 7</a> | <a href="../tests/test_07_cups.html">Тест №7 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №22<br>Установка и настройка CUPS</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>2 часа</td><td>Альт Линукс / Астра Линукс 1.8</td><td>2 ВМ: cups-server, client</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Научиться устанавливать CUPS, настраивать веб-интерфейс, добавлять принтеры через CLI и веб-интерфейс, публиковать принтеры в сети и подключать клиентов.</p>
+
+<h2>🖥 Схема стенда</h2>
+<table>
+<tr><th>ВМ</th><th>Роль</th><th>IP</th></tr>
+<tr><td>cups-server</td><td>Сервер печати</td><td>192.168.20.1</td></tr>
+<tr><td>client</td><td>Клиент</td><td>192.168.20.20</td></tr>
+</table>
+
+<div class="warn">
+<b>⚠️ Перед началом работы:</b><br>
+1. Создайте snapshot обеих ВМ.<br>
+2. Убедитесь, что ВМ видят друг друга.<br>
+3. Если нет физического принтера, можно использовать виртуальный PDF-принтер.
+</div>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Установка CUPS (15 мин)</h3>
+<pre><code>su -
+apt-get install cups cups-client cups-bsd
+systemctl enable cups
+systemctl start cups
+systemctl status cups</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 2. Настройка cupsd.conf (20 мин)</h3>
+<p>Откройте <code>/etc/cups/cupsd.conf</code>:</p>
+<pre><code>nano /etc/cups/cupsd.conf</code></pre>
+
+<p>Измените следующие параметры:</p>
+<pre><code>&lt;Location /&gt;
+    Order allow,deny
+    Allow localhost
+    Allow 192.168.20.*
+&lt;/Location&gt;
+
+&lt;Location /admin&gt;
+    Order allow,deny
+    Allow 192.168.20.*
+&lt;/Location&gt;
+
+Browsing On
+BrowseLocalProtocols dnssd</code></pre>
+
+<p>Перезапустите службу:</p>
+<pre><code>systemctl restart cups</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 3. Добавление принтера через веб-интерфейс (30 мин)</h3>
+<p>Откройте браузер и перейдите:</p>
+<pre><code>http://192.168.20.1:631</code></pre>
+
+<p>Перейдите: <b>Administration → Add Printer</b></p>
+
+<p>Если есть физический принтер — выберите его. Если нет — выберите "Virtual Printer" или "IPP Printer".</p>
+
+<p>Заполните параметры:</p>
+<ul>
+<li><b>Name:</b> HP_LaserJet</li>
+<li><b>Description:</b> HP LaserJet Pro</li>
+<li><b>Location:</b> Office</li>
+<li><b>Share this printer:</b> ✓</li>
+</ul>
+
+<p>Выберите драйвер (PPD) или "everywhere" для IPP-принтеров.</p>
+</div>
+
+<div class="task">
+<h3>Задание 4. Добавление принтера через CLI (20 мин)</h3>
+<p>Список обнаруженных принтеров:</p>
+<pre><code>lpinfo -v</code></pre>
+
+<p>Добавьте принтер:</p>
+<pre><code>lpadmin -p HP_LaserJet -E -v ipp://192.168.20.50/ipp/print -m everywhere
+lpadmin -d HP_LaserJet</code></pre>
+
+<p>Проверьте:</p>
+<pre><code>lpstat -p -d</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 5. Публикация и подключение с клиента (30 мин)</h3>
+<p>На клиентской ВМ:</p>
+<pre><code>apt-get install cups-client
+lpinfo -v -h 192.168.20.1</code></pre>
+
+<p>Добавьте удалённый принтер:</p>
+<pre><code>lpadmin -p RemotePrinter -E -v ipp://192.168.20.1/printers/HP_LaserJet</code></pre>
+
+<p>Проверьте:</p>
+<pre><code>lpstat -p -d</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 6. Печать тестовой страницы (15 мин)</h3>
+<p>Распечатайте тестовую страницу:</p>
+<pre><code>lp -o media=A4 /usr/share/cups/data/testprint</code></pre>
+
+<p>Или создайте текстовый файл и распечатайте:</p>
+<pre><code>echo "Test page from client" > test.txt
+lp -d RemotePrinter test.txt</code></pre>
+
+<p>Проверьте очередь:</p>
+<pre><code>lpq</code></pre>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Что такое CUPS и IPP?</li>
+<li>Как добавить принтер через CLI?</li>
+<li>Для чего нужен PPD-файл?</li>
+<li>Как опубликовать принтер в сети?</li>
+<li>Как управлять очередью печати?</li>
+<li>Как подключить Windows-клиент к CUPS?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист</li>
+<li>Цель работы</li>
+<li>Схема стенда</li>
+<li>Ход работы с командами и скриншотами</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../lectures/lecture_07_cups.html">← Лекция 7</a> | <a href="../tests/test_07_cups.html">Тест №7 →</a> | <a href="../assessment/pa_07_cups.html">Промежуточная аттестация →</a>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Промежуточная аттестация по теме 2.1 — BIND (Задания)</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .variant { background: white; padding: 20px; margin: 20px 0; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); border-left: 5px solid #1a4d7a; }
+  .points { background: #fff3cd; padding: 5px 10px; border-radius: 4px; display: inline-block; font-weight: bold; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  .info-box { background: #e3f2fd; border-left: 4px solid #2196f3; padding: 15px; margin: 20px 0; border-radius: 5px; }
+  .completion-box { background: #e8f5e9; padding: 15px; border-radius: 8px; margin-top: 20px; text-align: center; border-left: 4px solid #27ae60; }
+  .completion-btn { background: #27ae60; color: white; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; font-size: 14px; margin-top: 10px; font-weight: bold; }
+  .completion-btn:hover { background: #229954; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../lectures/lecture_01_dns.html">Лекция 1</a> | <a href="../tests/test_01_dns.html">Тест</a>
+</div>
+
+<h1>🎯 Промежуточная аттестация по теме 2.1<br><small>BIND (Задания)</small></h1>
+
+<div class="info-box">
+<b>⏱ Время выполнения:</b> 1 час<br>
+<b>📊 Максимальный балл:</b> 10<br>
+<b>📋 Форма:</b> теоретические вопросы + практическое задание<br>
+<b>📝 Инструкция:</b> Выполните все задания варианта. Ответы на теоретические вопросы пишите развёрнуто. Практическое задание выполните в виртуальной машине или приведите конфигурацию.
+</div>
+
+<div class="variant">
+<h2>Вариант 1 <span class="points">10 баллов</span></h2>
+
+<p><b>Вопрос 1 (3 балла).</b> Опишите иерархию доменных имён DNS. Укажите уровни и примеры.</p>
+
+<p><b>Вопрос 2 (3 балла).</b> Какие типы DNS-записей вы знаете? Назначение MX-записи.</p>
+
+<p><b>Вопрос 3 (4 балла).</b> Практическое задание: настройте прямую зону <code>test.local</code> с записями A для <code>www</code> (IP 10.0.0.1) и <code>mail</code> (IP 10.0.0.2), настройте reverse-зону. Проверьте через <code>dig</code>.</p>
+</div>
+
+<div class="variant">
+<h2>Вариант 2 <span class="points">10 баллов</span></h2>
+
+<p><b>Вопрос 1 (3 балла).</b> Что такое SOA-запись? Опишите её параметры.</p>
+
+<p><b>Вопрос 2 (3 балла).</b> Чем отличается master-сервер от slave-сервера?</p>
+
+<p><b>Вопрос 3 (4 балла).</b> Практическое задание: настройте master/slave BIND с передачей зоны через TSIG.</p>
+</div>
+
+<div class="variant">
+<h2>Вариант 3 <span class="points">10 баллов</span></h2>
+
+<p><b>Вопрос 1 (3 балла).</b> Какие утилиты используются для диагностики DNS?</p>
+
+<p><b>Вопрос 2 (3 балла).</b> Что такое зона-заглушка и forwarding?</p>
+
+<p><b>Вопрос 3 (4 балла).</b> Практическое задание: напишите скрипт для автоматического добавления 5 A-записей в зону.</p>
+</div>
+
+<div class="info-box">
+<b>📌 Критерии оценивания:</b><br>
+<ul>
+<li><b>3 балла</b> — полный правильный ответ на теоретический вопрос</li>
+<li><b>2 балла</b> — ответ с небольшими неточностями</li>
+<li><b>1 балл</b> — частичный ответ</li>
+<li><b>0 баллов</b> — неверный ответ</li>
+<li><b>4 балла</b> — практическое задание выполнено полностью и корректно</li>
+<li><b>3 балла</b> — задание выполнено с небольшими ошибками</li>
+<li><b>2 балла</b> — частичное выполнение</li>
+<li><b>1 балл</b> — минимальное выполнение</li>
+</ul>
+</div>
+
+<div class="completion-box">
+<b>✅ После выполнения заданий ПА</b><br>
+<small>Покажите отчёт преподавателю. После проверки нажмите кнопку ниже.</small><br>
+<button class="completion-btn" onclick="markPACompleted()">Я выполнил(а) задания ПА</button>
+</div>
+
+<script>
+function markPACompleted() {
+  const paNum = window.location.pathname.match(/pa_(\d+)/)[1];
+  if (confirm('Подтвердите, что вы выполнили задания промежуточной аттестации и показали отчёт преподавателю.')) {
+    localStorage.setItem('pa_' + paNum + '_completed', 'true');
+    localStorage.setItem('pa_' + paNum + '_completed_date', new Date().toISOString());
+    alert('✅ Отметка сохранена! Теперь вы можете открыть следующую тему.');
+  }
+}
+</script>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../lectures/lecture_01_dns.html">Лекция 1</a> | <a href="../tests/test_01_dns.html">Тест</a>
+</div>
+
+</body>
+</html>

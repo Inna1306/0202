@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №14. Связка LAMP. Установка открытого ПО</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; }
+  th { background: #1a4d7a; color: white; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../lectures/lecture_05_web.html">← Лекция 5</a> | <a href="../labs/lab_15_wiki.html">ЛР №15 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №14<br>Связка LAMP. Установка открытого ПО</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>2 часа</td><td>Альт Линукс / Астра Линукс 1.8</td><td>1 ВМ</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Научиться устанавливать связку LAMP (Linux + Apache + MySQL + PHP), настраивать базу данных и развёртывать открытое веб-приложение (Nextcloud).</p>
+
+<h2>🖥 Схема стенда</h2>
+<table>
+<tr><th>ВМ</th><th>Роль</th><th>IP</th></tr>
+<tr><td>lamp-server</td><td>LAMP-сервер</td><td>192.168.20.1</td></tr>
+</table>
+
+<div class="warn">
+<b>⚠️ Перед началом работы:</b><br>
+1. Создайте snapshot ВМ.<br>
+2. Убедитесь, что ВМ имеет доступ к интернету для установки пакетов.
+</div>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Установка LAMP (30 мин)</h3>
+
+<p>Установите компоненты LAMP:</p>
+<pre><code>su -
+apt-get update
+apt-get install apache2 mariadb-server php libapache2-mod-php php-mysql php-gd php-curl php-xml php-mbstring php-zip</code></pre>
+
+<p>Запустите службы:</p>
+<pre><code>systemctl enable apache2 mariadb
+systemctl start apache2 mariadb
+systemctl status apache2 mariadb</code></pre>
+
+<p>Проверьте работу Apache:</p>
+<pre><code>curl http://localhost</code></pre>
+
+<p>Проверьте PHP:</p>
+<pre><code>echo "&lt;?php phpinfo(); ?&gt;" &gt; /var/www/html/info.php
+# Откройте в браузере: http://192.168.20.1/info.php</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 2. Настройка MariaDB (20 мин)</h3>
+
+<p>Выполните первоначальную настройку:</p>
+<pre><code>mysql_secure_installation</code></pre>
+
+<p>Ответьте на вопросы:</p>
+<ul>
+<li>Set root password? <code>Y</code></li>
+<li>New password: <code>P@ssw0rd</code></li>
+<li>Remove anonymous users? <code>Y</code></li>
+<li>Disallow root login remotely? <code>Y</code></li>
+<li>Remove test database? <code>Y</code></li>
+<li>Reload privilege tables? <code>Y</code></li>
+</ul>
+
+<p>Создайте базу данных и пользователя:</p>
+<pre><code>mysql -u root -p</code></pre>
+
+<pre><code>CREATE DATABASE nextcloud;
+CREATE USER 'nextcloud'@'localhost' IDENTIFIED BY 'P@ssw0rd';
+GRANT ALL PRIVILEGES ON nextcloud.* TO 'nextcloud'@'localhost';
+FLUSH PRIVILEGES;
+EXIT;</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 3. Установка Nextcloud (40 мин)</h3>
+
+<p>Скачайте Nextcloud:</p>
+<pre><code>cd /tmp
+wget https://download.nextcloud.com/server/releases/latest.tar.bz2
+tar -xjf latest.tar.bz2 -C /var/www/html/
+chown -R www-data:www-data /var/www/html/nextcloud
+chmod -R 755 /var/www/html/nextcloud</code></pre>
+
+<p>Создайте виртуальный хост Apache:</p>
+<pre><code>nano /etc/apache2/sites-available/nextcloud.conf</code></pre>
+
+<p>Содержимое:</p>
+<pre><code>&lt;VirtualHost *:80&gt;
+    ServerName cloud.college.local
+    DocumentRoot /var/www/html/nextcloud
+    
+    &lt;Directory /var/www/html/nextcloud&gt;
+        Options Indexes FollowSymLinks
+        AllowOverride All
+        Require all granted
+    &lt;/Directory&gt;
+    
+    ErrorLog ${APACHE_LOG_DIR}/nextcloud_error.log
+    CustomLog ${APACHE_LOG_DIR}/nextcloud_access.log combined
+&lt;/VirtualHost&gt;</code></pre>
+
+<p>Активируйте сайт и модули:</p>
+<pre><code>a2ensite nextcloud
+a2enmod rewrite headers env dir mime
+systemctl reload apache2</code></pre>
+
+<p>Добавьте запись в <code>/etc/hosts</code>:</p>
+<pre><code>echo "127.0.0.1 cloud.college.local" &gt;&gt; /etc/hosts</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 4. Завершение установки через веб-интерфейс (30 мин)</h3>
+
+<p>Откройте браузер и перейдите по адресу:</p>
+<pre><code>http://cloud.college.local</code></pre>
+
+<p>Заполните форму установки:</p>
+<ul>
+<li><b>Имя пользователя:</b> <code>admin</code></li>
+<li><b>Пароль:</b> <code>P@ssw0rd</code></li>
+<li><b>Каталог данных:</b> оставьте по умолчанию</li>
+<li><b>База данных:</b> MySQL/MariaDB</li>
+<li><b>Пользователь БД:</b> <code>nextcloud</code></li>
+<li><b>Пароль БД:</b> <code>P@ssw0rd</code></li>
+<li><b>Имя БД:</b> <code>nextcloud</code></li>
+<li><b>Хост БД:</b> <code>localhost</code></li>
+</ul>
+
+<p>Нажмите «Завершить установку».</p>
+</div>
+
+<div class="task">
+<h3>Задание 5. Тестирование Nextcloud (30 мин)</h3>
+
+<p>Войдите в систему под администратором.</p>
+
+<p><b>Выполните действия:</b></p>
+<ol>
+<li>Создайте папку «Документы»</li>
+<li>Загрузите тестовый файл</li>
+<li>Создайте пользователя <code>student1</code></li>
+<li>Поделитесь папкой с пользователем <code>student1</code></li>
+</ol>
+
+<p><b>Проверьте логи:</b></p>
+<pre><code>tail -f /var/log/apache2/nextcloud_access.log
+tail -f /var/www/html/nextcloud/data/nextcloud.log</code></pre>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Что такое LAMP-стек?</li>
+<li>Для чего нужна команда <code>mysql_secure_installation</code>?</li>
+<li>Как создать виртуальный хост в Apache?</li>
+<li>Какие модули Apache необходимы для Nextcloud?</li>
+<li>Как проверить работу PHP?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист</li>
+<li>Цель работы</li>
+<li>Схема стенда</li>
+<li>Ход работы с командами и скриншотами</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../lectures/lecture_05_web.html">← Лекция 5</a> | <a href="../labs/lab_15_wiki.html">ЛР №15 →</a> | <a href="../tests/test_05_web.html">Тест №5 →</a>
+</div>
+
+</body>
+</html>

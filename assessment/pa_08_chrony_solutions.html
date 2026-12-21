@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Промежуточная аттестация по теме 2.8 — chrony (Решения)</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .solution { background: #e8f5e9; padding: 20px; margin: 20px 0; border-radius: 8px; border-left: 5px solid #4caf50; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  .warning-box { background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 20px 0; border-radius: 5px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../assessment/pa_08_chrony.html">← Задания ПА</a> | <a href="../lectures/lecture_08_chrony.html">Лекция 8</a>
+</div>
+
+<div class="warning-box">
+<b>⚠️ ВНИМАНИЕ:</b> Этот файл содержит решения промежуточной аттестации. Предназначен только для преподавателя. Не распространяйте среди студентов!
+</div>
+
+<h1>✅ Решения промежуточной аттестации по теме 2.8</h1>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 1</h2>
+
+<h3>Вопрос 1 (3 балла) — Стратум NTP</h3>
+<p><b>Стратум</b> — уровень сервера в иерархии NTP. Чем меньше число, тем точнее источник времени.</p>
+<p><b>Иерархия:</b></p>
+<ul>
+<li><b>Стратум 0</b> — эталонные источники (атомные часы, GPS)</li>
+<li><b>Стратум 1</b> — серверы, подключённые к стратуму 0</li>
+<li><b>Стратум 2</b> — синхронизируются со стратумом 1 (например, pool.ntp.org)</li>
+<li><b>Стратум 3</b> — корпоративные серверы</li>
+<li><b>Стратум 4-15</b> — клиенты и подчинённые серверы</li>
+</ul>
+<p><b>Критерии:</b> 3 балла — полное описание иерархии; 2 балла — с неточностями; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — Настройка chrony-сервера</h3>
+<pre><code># /etc/chrony/chrony.conf
+
+# Источники времени
+pool ru.pool.ntp.org iburst
+server ntp1.stratum1.ru iburst
+
+# Разрешить доступ клиентам
+allow 192.168.20.0/24
+
+# Локальные часы как резерв
+local stratum 10
+
+# Быстрая синхронизация
+makestep 1.0 3
+rtcsync
+
+# Логи
+logdir /var/log/chrony</code></pre>
+<p><b>Критерии:</b> 3 балла — полная конфигурация с пояснениями; 2 балла — без пояснений; 1 балл — частичная; 0 баллов — неверная.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<pre><code># Установка на обеих ВМ
+apt-get install chrony
+systemctl enable chronyd
+systemctl start chronyd
+
+# На сервере (192.168.20.1)
+nano /etc/chrony/chrony.conf
+# pool ru.pool.ntp.org iburst
+# allow 192.168.20.0/24
+# local stratum 10
+systemctl restart chronyd
+
+# На клиенте (192.168.20.20)
+nano /etc/chrony/chrony.conf
+# server 192.168.20.1 iburst
+systemctl restart chronyd
+
+# Проверка на сервере
+chronyc sources -v
+chronyc tracking
+
+# Проверка на клиенте
+chronyc sources -v
+chronyc tracking
+
+# Открыть порт NTP на сервере
+firewall-cmd --permanent --add-service=ntp
+firewall-cmd --reload</code></pre>
+<p><b>Критерии:</b> 4 балла — полная настройка с проверкой; 3 балла — с мелкими ошибками; 2 балла — частичное; 1 балл — минимальное; 0 баллов — неверное.</p>
+</div>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 2</h2>
+
+<h3>Вопрос 1 (3 балла) — Преимущества chrony</h3>
+<ul>
+<li>Быстрая синхронизация (особенно при intermittent-подключениях)</li>
+<li>Лучшая работа в виртуальных машинах</li>
+<li>Поддержка офлайн-режима (локальные часы как резерв)</li>
+<li>Компактный размер и низкое потребление ресурсов</li>
+<li>Удобная утилита chronyc для диагностики</li>
+<li>Поддержка PTP (Precision Time Protocol)</li>
+</ul>
+<p><b>Критерии:</b> 3 балла — 4+ преимущества; 2 балла — 2-3 преимущества; 1 балл — 1 преимущество; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — Команды chronyc</h3>
+<table>
+<tr><th>Команда</th><th>Назначение</th></tr>
+<tr><td><code>chronyc sources</code></td><td>Список источников времени</td></tr>
+<tr><td><code>chronyc sources -v</code></td><td>Подробный список с пояснениями</td></tr>
+<tr><td><code>chronyc tracking</code></td><td>Информация о текущей синхронизации</td></tr>
+<tr><td><code>chronyc sourcestats</code></td><td>Статистика по источникам</td></tr>
+<tr><td><code>chronyc activity</code></td><td>Активность службы</td></tr>
+<tr><td><code>chronyc clients</code></td><td>Список подключённых клиентов</td></tr>
+<tr><td><code>chronyc makestep</code></td><td>Принудительная резкая подстройка</td></tr>
+</table>
+<p><b>Критерии:</b> 3 балла — 5+ команд с описанием; 2 балла — 3-4 команды; 1 балл — 1-2 команды; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<pre><code># Установка
+apt-get install chrony
+systemctl enable chronyd
+
+# Конфигурация с локальными часами как резервом
+nano /etc/chrony/chrony.conf
+
+# Содержимое:
+pool ru.pool.ntp.org iburst
+server ntp1.stratum1.ru iburst
+allow 192.168.20.0/24
+local stratum 10
+makestep 1.0 3
+rtcsync
+logdir /var/log/chrony
+
+systemctl restart chronyd
+
+# Проверка
+chronyc sources -v
+chronyc tracking
+
+# Тест отключения внешних источников
+# (если есть возможность) — убедиться, что сервер продолжает
+# работать как стратум 10 на локальных часах</code></pre>
+<p><b>Критерии:</b> 4 балла — полная конфигурация с проверкой; 3 балла — с мелкими ошибками; 2 балла — частичное; 1 балл — минимальное; 0 баллов — неверное.</p>
+</div>
+
+<div class="solution">
+<h2>✅ Решения — Вариант 3</h2>
+
+<h3>Вопрос 1 (3 балла) — iburst в chrony</h3>
+<p><b>iburst</b> — параметр, ускоряющий первоначальную синхронизацию при запуске chronyd.</p>
+<p><b>Как работает:</b> при запуске chronyd отправляет не 1, а сразу 8 пакетов источнику времени, что позволяет быстро получить первые данные и сократить время начальной синхронизации с нескольких минут до нескольких секунд.</p>
+<p><b>Применение:</b> особенно полезно на клиентах с intermittent-подключениями (ноутбуки, мобильные устройства) и в виртуальных машинах.</p>
+<p><b>Критерии:</b> 3 балла — полное описание с пояснением; 2 балла — описание без деталей; 1 балл — частичное; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 2 (3 балла) — Проверка синхронизации</h3>
+<pre><code># Список источников
+chronyc sources -v
+
+# Детальная информация о синхронизации
+chronyc tracking
+
+# Статистика по источникам
+chronyc sourcestats
+
+# Активность службы
+chronyc activity
+
+# Список подключённых клиентов (на сервере)
+chronyc clients</code></pre>
+<p><b>Критерии:</b> 3 балла — 4+ команды с описанием; 2 балла — 2-3 команды; 1 балл — 1 команда; 0 баллов — неверный ответ.</p>
+
+<h3>Вопрос 3 (4 балла) — Практическое задание</h3>
+<pre><code># Сервер 1 (верхний уровень, стратум 2)
+# IP: 192.168.20.1
+nano /etc/chrony/chrony.conf
+# pool ru.pool.ntp.org iburst
+# allow 192.168.20.0/24
+# local stratum 10
+systemctl restart chronyd
+
+# Сервер 2 (нижний уровень, стратум 3)
+# IP: 192.168.20.2
+nano /etc/chrony/chrony.conf
+# server 192.168.20.1 iburst
+# allow 192.168.20.0/24
+systemctl restart chronyd
+
+# Клиент (стратум 4)
+nano /etc/chrony/chrony.conf
+# server 192.168.20.2 iburst
+systemctl restart chronyd
+
+# Проверка иерархии
+# На сервере 1:
+chronyc tracking
+# Stratum: 2
+
+# На сервере 2:
+chronyc tracking
+# Stratum: 3
+
+# На клиенте:
+chronyc tracking
+# Stratum: 4</code></pre>
+<p><b>Критерии:</b> 4 балла — полная иерархия с проверкой стратумов; 3 балла — с мелкими ошибками; 2 балла — частичное; 1 балл — минимальное; 0 баллов — неверное.</p>
+</div>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../assessment/pa_08_chrony.html">← Задания ПА</a> | <a href="../lectures/lecture_08_chrony.html">Лекция 8</a>
+</div>
+
+</body>
+</html>

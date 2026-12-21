@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Тест по теме 2.6 — PKI и HTTPS</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 900px; margin: 20px auto; padding: 20px; background: #f5f7fa; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  .student-info { background: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
+  .student-info input { padding: 8px; margin: 5px; border: 1px solid #bdc3c7; border-radius: 4px; width: 250px; }
+  .question { background: white; padding: 20px; margin: 15px 0; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
+  .question h3 { color: #2c5f8d; margin-top: 0; }
+  .options label { display: block; padding: 8px 12px; margin: 5px 0; background: #f5f7fa; border-radius: 4px; cursor: pointer; }
+  .options label:hover { background: #e8eef3; }
+  .options input[type="radio"] { margin-right: 10px; }
+  textarea { width: 100%; min-height: 80px; padding: 8px; border: 1px solid #bdc3c7; border-radius: 4px; font-family: inherit; }
+  .buttons { text-align: center; margin: 30px 0; }
+  button { padding: 12px 25px; margin: 5px; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold; }
+  .btn-submit { background: #1a4d7a; color: white; }
+  .btn-json { background: #27ae60; color: white; }
+  .btn-csv { background: #e67e22; color: white; }
+  .btn-reset { background: #95a5a6; color: white; }
+  .result { background: #d4edda; padding: 15px; border-radius: 6px; margin: 20px 0; display: none; }
+  .correct { color: #28a745; font-weight: bold; }
+  .incorrect { color: #dc3545; font-weight: bold; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору курса</a> | <a href="../lectures/lecture_06_pki.html">Лекция 6</a> | <a href="../labs/lab_17_ca.html">ЛР №17</a>
+</div>
+
+<h1>📝 Тест по теме 2.6 — PKI, OpenSSL, HTTPS, SSH</h1>
+
+<div class="student-info">
+<b>Данные студента:</b><br>
+<input type="text" id="fio" placeholder="ФИО">
+<input type="text" id="group" placeholder="Группа">
+<input type="date" id="date">
+</div>
+
+<div class="question" data-q="1" data-type="single" data-answer="b">
+<h3>Вопрос 1. Что такое PKI?</h3>
+<div class="options">
+<label><input type="radio" name="q1" value="a"> Протокол передачи файлов</label>
+<label><input type="radio" name="q1" value="b"> Инфраструктура открытых ключей</label>
+<label><input type="radio" name="q1" value="c"> Служба времени</label>
+<label><input type="radio" name="q1" value="d"> Протокол электронной почты</label>
+</div>
+</div>
+
+<div class="question" data-q="2" data-type="single" data-answer="c">
+<h3>Вопрос 2. Чем отличается симметричное шифрование от асимметричного?</h3>
+<div class="options">
+<label><input type="radio" name="q2" value="a"> Симметричное медленнее</label>
+<label><input type="radio" name="q2" value="b"> Асимметричное использует один ключ</label>
+<label><input type="radio" name="q2" value="c"> Симметричное использует один ключ, асимметричное — пару ключей</label>
+<label><input type="radio" name="q2" value="d"> Это одно и то же</label>
+</div>
+</div>
+
+<div class="question" data-q="3" data-type="single" data-answer="a">
+<h3>Вопрос 3. Для чего нужен CSR?</h3>
+<div class="options">
+<label><input type="radio" name="q3" value="a"> Запрос на выпуск сертификата</label>
+<label><input type="radio" name="q3" value="b"> Список отозванных сертификатов</label>
+<label><input type="radio" name="q3" value="c"> Приватный ключ</label>
+<label><input type="radio" name="q3" value="d"> Протокол шифрования</label>
+</div>
+</div>
+
+<div class="question" data-q="4" data-type="single" data-answer="d">
+<h3>Вопрос 4. Что такое CRL?</h3>
+<div class="options">
+<label><input type="radio" name="q4" value="a"> Тип сертификата</label>
+<label><input type="radio" name="q4" value="b"> Протокол шифрования</label>
+<label><input type="radio" name="q4" value="c"> Утилита OpenSSL</label>
+<label><input type="radio" name="q4" value="d"> Список отозванных сертификатов</label>
+</div>
+</div>
+
+<div class="question" data-q="5" data-type="single" data-answer="b">
+<h3>Вопрос 5. Какой алгоритм SSH-ключей является современным и рекомендуемым?</h3>
+<div class="options">
+<label><input type="radio" name="q5" value="a"> RSA 1024</label>
+<label><input type="radio" name="q5" value="b"> Ed25519</label>
+<label><input type="radio" name="q5" value="c"> DSA</label>
+<label><input type="radio" name="q5" value="d"> DES</label>
+</div>
+</div>
+
+<div class="question" data-q="6" data-type="single" data-answer="c">
+<h3>Вопрос 6. Какой порт использует HTTPS?</h3>
+<div class="options">
+<label><input type="radio" name="q6" value="a"> 80</label>
+<label><input type="radio" name="q6" value="b"> 22</label>
+<label><input type="radio" name="q6" value="c"> 443</label>
+<label><input type="radio" name="q6" value="d"> 21</label>
+</div>
+</div>
+
+<div class="question" data-q="7" data-type="single" data-answer="a">
+<h3>Вопрос 7. Для чего нужен ssh-agent?</h3>
+<div class="options">
+<label><input type="radio" name="q7" value="a"> Хранение расшифрованных ключей в памяти</label>
+<label><input type="radio" name="q7" value="b"> Шифрование трафика</label>
+<label><input type="radio" name="q7" value="c"> Генерация ключей</label>
+<label><input type="radio" name="q7" value="d"> Управление сертификатами</label>
+</div>
+</div>
+
+<div class="question" data-q="8" data-type="single" data-answer="d">
+<h3>Вопрос 8. Что такое TLS-рукопожатие?</h3>
+<div class="options">
+<label><input type="radio" name="q8" value="a"> Передача файлов</label>
+<label><input type="radio" name="q8" value="b"> Сжатие данных</label>
+<label><input type="radio" name="q8" value="c"> Аутентификация по паролю</label>
+<label><input type="radio" name="q8" value="d"> Процесс установления защищённого соединения</label>
+</div>
+</div>
+
+<div class="question" data-q="9" data-type="single" data-answer="b">
+<h3>Вопрос 9. Какой утилитой создаётся CSR в OpenSSL?</h3>
+<div class="options">
+<label><input type="radio" name="q9" value="a"> openssl genrsa</label>
+<label><input type="radio" name="q9" value="b"> openssl req</label>
+<label><input type="radio" name="q9" value="c"> openssl x509</label>
+<label><input type="radio" name="q9" value="d"> openssl crl</label>
+</div>
+</div>
+
+<div class="question" data-q="10" data-type="single" data-answer="c">
+<h3>Вопрос 10. Для чего используется easy-rsa?</h3>
+<div class="options">
+<label><input type="radio" name="q10" value="a"> Управление SSH-ключами</label>
+<label><input type="radio" name="q10" value="b"> Настройка firewall</label>
+<label><input type="radio" name="q10" value="c"> Управление PKI и сертификатами</label>
+<label><input type="radio" name="q10" value="d"> Мониторинг сети</label>
+</div>
+</div>
+
+<div class="question" data-q="11" data-type="text">
+<h3>Вопрос 11. Опишите процесс TLS-рукопожатия (основные этапы).</h3>
+<textarea id="q11_text" placeholder="Ваш ответ..."></textarea>
+</div>
+
+<div class="question" data-q="12" data-type="text">
+<h3>Вопрос 12. Приведите команды для создания корневого CA и серверного сертификата через easy-rsa.</h3>
+<textarea id="q12_text" placeholder="Ваш ответ..."></textarea>
+</div>
+
+<div class="buttons">
+<button class="btn-submit" onclick="checkAnswers()">✓ Проверить ответы</button>
+<button class="btn-json" onclick="downloadJSON()">📥 Скачать JSON</button>
+<button class="btn-csv" onclick="downloadCSV()">📥 Скачать CSV</button>
+<button class="btn-reset" onclick="resetForm()">🔄 Очистить</button>
+</div>
+
+<div class="result" id="result"></div>
+
+<script>
+function getAnswers() {
+  const answers = {
+    student: {
+      fio: document.getElementById('fio').value,
+      group: document.getElementById('group').value,
+      date: document.getElementById('date').value,
+      timestamp: new Date().toISOString()
+    },
+    questions: []
+  };
+  document.querySelectorAll('.question').forEach(q => {
+    const qNum = q.dataset.q;
+    const type = q.dataset.type;
+    if (type === 'single') {
+      const selected = q.querySelector('input[type="radio"]:checked');
+      answers.questions.push({
+        question: qNum,
+        type: 'single',
+        answer: selected ? selected.value : null
+      });
+    } else {
+      answers.questions.push({
+        question: qNum,
+        type: 'text',
+        answer: document.getElementById('q' + qNum + '_text').value
+      });
+    }
+  });
+  return answers;
+}
+
+function checkAnswers() {
+  let score = 0;
+  let total = 10;
+  document.querySelectorAll('.question[data-type="single"]').forEach(q => {
+    const correct = q.dataset.answer;
+    const selected = q.querySelector('input[type="radio"]:checked');
+    const status = document.createElement('div');
+    if (selected && selected.value === correct) {
+      score++;
+      status.innerHTML = '<span class="correct">✓ Верно</span>';
+    } else {
+      status.innerHTML = '<span class="incorrect">✗ Неверно (правильный ответ: ' + correct + ')</span>';
+    }
+    if (!q.querySelector('.feedback')) {
+      q.appendChild(status);
+      status.classList.add('feedback');
+    }
+  });
+  const result = document.getElementById('result');
+  result.style.display = 'block';
+  result.innerHTML = '<b>Результат:</b> ' + score + ' из ' + total + ' по тестовым вопросам.<br>' +
+    '<b>Оценка:</b> ' + (score >= 9 ? 'отлично' : score >= 7 ? 'хорошо' : score >= 5 ? 'удовлетворительно' : 'неудовлетворительно');
+}
+
+function downloadJSON() {
+  const data = getAnswers();
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'test_pki_' + (data.student.fio || 'student') + '.json';
+  a.click();
+}
+
+function downloadCSV() {
+  const data = getAnswers();
+  let csv = 'Вопрос;Тип;Ответ\n';
+  data.questions.forEach(q => {
+    csv += q.question + ';' + q.type + ';' + (q.answer || '').replace(/\n/g, ' ') + '\n';
+  });
+  csv = 'ФИО;' + data.student.fio + '\n' +
+        'Группа;' + data.student.group + '\n' +
+        'Дата;' + data.student.date + '\n\n' + csv;
+  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'test_pki_' + (data.student.fio || 'student') + '.csv';
+  a.click();
+}
+
+function resetForm() {
+  if (confirm('Очистить все ответы?')) {
+    document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+    document.querySelectorAll('textarea').forEach(t => t.value = '');
+    document.getElementById('result').style.display = 'none';
+    document.querySelectorAll('.feedback').forEach(f => f.remove());
+  }
+}
+</script>
+
+</body>
+</html>

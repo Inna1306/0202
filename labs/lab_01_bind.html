@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №1. Установка и настройка сервера BIND</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .alt { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 10px 15px; margin: 10px 0; }
+  .astra { background: #e3f2fd; border-left: 4px solid #2196f3; padding: 10px 15px; margin: 10px 0; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; }
+  th { background: #1a4d7a; color: white; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../lectures/lecture_01_dns.html">← Лекция 1</a> | <a href="../labs/lab_02_master_slave.html">ЛР №2 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №1<br>Установка и настройка сервера BIND</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>2 часа</td><td>Альт Линукс / Астра Линукс 1.8</td><td>2 виртуальные машины (ВМ)</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Научиться устанавливать DNS-сервер BIND, настраивать прямую и обратную зоны, зону-заглушку, перенаправление на вышестоящие серверы, а также анализировать DNS-трафик через tcpdump.</p>
+
+<h2>📋 Теоретические сведения (кратко)</h2>
+<p>BIND (Berkeley Internet Name Domain) — самая распространённая реализация DNS-сервера. Основные конфигурационные файлы:</p>
+<ul>
+<li><code>/etc/named.conf</code> (Альт) или <code>/etc/bind/named.conf.local</code> (Астра) — главный конфиг</li>
+<li><code>/var/named/</code> (Альт) или <code>/var/lib/bind/</code> (Астра) — каталог файлов зон</li>
+</ul>
+
+<h2>🖥 Схема стенда</h2>
+<table>
+<tr><th>ВМ</th><th>Роль</th><th>IP</th><th>ОС</th></tr>
+<tr><td>dns-server</td><td>DNS-сервер BIND</td><td>192.168.10.10</td><td>Альт / Астра</td></tr>
+<tr><td>client</td><td>Клиентская машина</td><td>192.168.10.20</td><td>Альт / Астра</td></tr>
+</table>
+
+<div class="warn">
+<b>⚠️ Перед началом работы:</b><br>
+1. Создайте snapshot обеих ВМ.<br>
+2. Убедитесь, что сетевые адаптеры ВМ настроены в режим «Внутренняя сеть» (Internal Network) с именем <code>college_net</code>.<br>
+3. Проверьте, что ВМ видят друг друга: <code>ping 192.168.10.20</code> с dns-server.
+</div>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Установка BIND (15 мин)</h3>
+
+<div class="alt">
+<b>🟢 Альт Линукс:</b>
+<pre><code>su -
+apt-get update
+apt-get install bind
+systemctl enable named
+systemctl start named
+systemctl status named</code></pre>
+</div>
+
+<div class="astra">
+<b>🔵 Астра Линукс 1.8:</b>
+<pre><code>su -
+apt update
+apt install bind9
+systemctl enable bind9
+systemctl start bind9
+systemctl status bind9</code></pre>
+</div>
+
+<p><b>Ожидаемый результат:</b> служба запущена, статус <code>active (running)</code>.</p>
+</div>
+
+<div class="task">
+<h3>Задание 2. Настройка прямой зоны (30 мин)</h3>
+
+<p>Откройте главный конфигурационный файл:</p>
+<div class="alt"><b>Альт:</b> <code>nano /etc/named.conf</code></div>
+<div class="astra"><b>Астра:</b> <code>nano /etc/bind/named.conf.local</code></div>
+
+<p>Добавьте описание зоны:</p>
+<pre><code>zone "college.local" IN {
+    type master;
+    file "/var/named/college.local.zone";   # для Астры: /var/lib/bind/college.local.zone
+    allow-update { none; };
+    allow-query { any; };
+};</code></pre>
+
+<p>Создайте файл зоны:</p>
+<pre><code>nano /var/named/college.local.zone</code></pre>
+
+<p>Содержимое файла:</p>
+<pre><code>$TTL 86400
+@   IN  SOA ns1.college.local. admin.college.local. (
+            2026121701  ; Serial
+            3600        ; Refresh
+            1800        ; Retry
+            604800      ; Expire
+            86400 )     ; Minimum TTL
+
+@       IN  NS      ns1.college.local.
+ns1     IN  A       192.168.10.10
+www     IN  A       192.168.10.10
+mail    IN  A       192.168.10.11
+ftp     IN  A       192.168.10.12
+@       IN  MX  10  mail.college.local.</code></pre>
+
+<p>Установите права и проверьте конфигурацию:</p>
+<pre><code>chown named:named /var/named/college.local.zone   # Альт
+chown bind:bind /var/lib/bind/college.local.zone  # Астра
+chmod 640 /var/named/college.local.zone
+
+# Проверка конфигурации
+named-checkconf
+named-checkzone college.local /var/named/college.local.zone
+
+# Перезапуск службы
+systemctl restart named   # Альт
+systemctl restart bind9   # Астра</code></pre>
+
+<div class="warn">
+<b>⚠️ Ошибки при проверке:</b> если <code>named-checkzone</code> выдаёт ошибку — проверьте точки в конце доменных имён (FQDN) и соответствие Serial формату.
+</div>
+</div>
+
+<div class="task">
+<h3>Задание 3. Настройка обратной зоны (20 мин)</h3>
+
+<p>Добавьте в <code>named.conf</code>:</p>
+<pre><code>zone "10.168.192.in-addr.arpa" IN {
+    type master;
+    file "/var/named/192.168.10.rev";
+    allow-update { none; };
+};</code></pre>
+
+<p>Создайте файл обратной зоны:</p>
+<pre><code>$TTL 86400
+@   IN  SOA ns1.college.local. admin.college.local. (
+            2026121701 3600 1800 604800 86400 )
+
+@       IN  NS      ns1.college.local.
+10      IN  PTR     ns1.college.local.
+11      IN  PTR     mail.college.local.
+12      IN  PTR     ftp.college.local.</code></pre>
+
+<p>Проверьте и перезапустите:</p>
+<pre><code>named-checkzone 10.168.192.in-addr.arpa /var/named/192.168.10.rev
+systemctl restart named</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 4. Зона-заглушка и forwarding (15 мин)</h3>
+
+<p>Добавьте в блок <code>options</code>:</p>
+<pre><code>options {
+    directory "/var/named";
+    forwarders { 8.8.8.8; 8.8.4.4; };
+    forward only;
+    dnssec-enable no;
+    recursion yes;
+    allow-query { any; };
+};</code></pre>
+
+<p><b>Пояснение:</b> директива <code>forwarders</code> перенаправляет запросы к внешним DNS (Google DNS), <code>forward only</code> запрещает самостоятельный обход иерархии.</p>
+</div>
+
+<div class="task">
+<h3>Задание 5. Настройка клиента (15 мин)</h3>
+
+<p>На клиентской ВМ укажите DNS-сервер:</p>
+<pre><code>echo "nameserver 192.168.10.10" > /etc/resolv.conf</code></pre>
+
+<p>Проверьте разрешение имён:</p>
+<pre><code>dig www.college.local
+dig -x 192.168.10.11
+nslookup mail.college.local
+host ftp.college.local</code></pre>
+
+<p><b>Ожидаемый результат:</b> все команды возвращают корректные IP-адреса и имена.</p>
+</div>
+
+<div class="task">
+<h3>Задание 6. Мониторинг через tcpdump (15 мин)</h3>
+
+<p>На dns-server запустите перехват DNS-трафика:</p>
+<pre><code>tcpdump -i eth0 -n port 53</code></pre>
+
+<p>На клиенте выполните <code>dig www.college.local</code>. В окне tcpdump должны появиться UDP-пакеты на порт 53.</p>
+
+<p><b>Проанализируйте:</b></p>
+<ul>
+<li>Какие типы запросов видит сервер?</li>
+<li>Есть ли рекурсивные запросы?</li>
+<li>Сколько времени занимает разрешение?</li>
+</ul>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Чем отличается рекурсивный запрос от итеративного?</li>
+<li>Какие поля содержит SOA-запись?</li>
+<li>Для чего нужна зона-заглушка?</li>
+<li>Как проверить корректность зоны?</li>
+<li>Чем отличается Альт от Астра в настройке BIND?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист (ФИО, группа, дата)</li>
+<li>Цель работы</li>
+<li>Схема стенда</li>
+<li>Ход работы с командами и скриншотами результатов</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../lectures/lecture_01_dns.html">← Лекция 1</a> | <a href="../labs/lab_02_master_slave.html">ЛР №2 →</a> | <a href="../tests/test_01_dns.html">Пройти тест →</a>
+</div>
+
+</body>
+</html>

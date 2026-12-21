@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>ЛР №4. Настройка dhcp-server для одной подсети</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 950px; margin: 20px auto; padding: 20px; line-height: 1.7; color: #2c3e50; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
+  h2 { color: #2c5f8d; margin-top: 30px; border-left: 5px solid #2c5f8d; padding-left: 10px; }
+  h3 { color: #34495e; }
+  code { background: #f0f3f5; padding: 2px 6px; border-radius: 3px; font-family: 'Consolas', monospace; }
+  pre { background: #2c3e50; color: #ecf0f1; padding: 15px; border-radius: 6px; overflow-x: auto; }
+  pre code { background: transparent; color: inherit; }
+  .alt { background: #e8f5e9; border-left: 4px solid #4caf50; padding: 10px 15px; margin: 10px 0; }
+  .astra { background: #e3f2fd; border-left: 4px solid #2196f3; padding: 10px 15px; margin: 10px 0; }
+  .warn { background: #fff3cd; border-left: 4px solid #ffc107; padding: 10px 15px; margin: 15px 0; }
+  .task { background: #f5f7fa; border: 1px solid #bdc3c7; border-radius: 6px; padding: 15px; margin: 15px 0; }
+  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
+  table { border-collapse: collapse; width: 100%; margin: 15px 0; }
+  th, td { border: 1px solid #bdc3c7; padding: 8px 12px; }
+  th { background: #1a4d7a; color: white; }
+</style>
+</head>
+<body>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../lectures/lecture_02_dhcp.html">← Лекция 2</a> | <a href="../labs/lab_05_dhcp_cluster.html">ЛР №5 →</a>
+</div>
+
+<h1>🔬 Лабораторная работа №4<br>Настройка dhcp-server для одной подсети</h1>
+
+<table>
+<tr><th>⏱ Время</th><th>🐧 ОС</th><th>📦 Оборудование</th></tr>
+<tr><td>2 часа</td><td>Альт Линукс / Астра Линукс 1.8</td><td>2 виртуальные машины (ВМ)</td></tr>
+</table>
+
+<h2>🎯 Цель работы</h2>
+<p>Научиться устанавливать dhcp-server, настраивать подсеть, резервировать адреса по MAC-адресу, задавать параметры шлюза и DNS, а также анализировать DHCP-трафик через tcpdump.</p>
+
+<h2>📋 Теоретические сведения (кратко)</h2>
+<p>DHCP-сервер автоматически распределяет IP-адреса среди клиентов. Основные параметры:</p>
+<ul>
+<li>Диапазон адресов (pool)</li>
+<li>Время аренды (lease time)</li>
+<li>Шлюз по умолчанию (routers)</li>
+<li>DNS-серверы (domain-name-servers)</li>
+<li>Статические привязки по MAC</li>
+</ul>
+
+<h2>🖥 Схема стенда</h2>
+<table>
+<tr><th>ВМ</th><th>Роль</th><th>IP</th><th>ОС</th></tr>
+<tr><td>dhcp-server</td><td>DHCP-сервер</td><td>192.168.20.1</td><td>Альт / Астра</td></tr>
+<tr><td>client</td><td>Клиентская машина</td><td>Получает по DHCP</td><td>Альт / Астра</td></tr>
+</table>
+
+<div class="warn">
+<b>⚠️ Перед началом работы:</b><br>
+1. Создайте snapshot обеих ВМ.<br>
+2. Убедитесь, что сетевые адаптеры ВМ настроены в режим «Внутренняя сеть» (Internal Network) с именем <code>college_net</code>.<br>
+3. На dhcp-server настройте статический IP 192.168.20.1/24.
+</div>
+
+<h2>📝 Ход работы</h2>
+
+<div class="task">
+<h3>Задание 1. Установка dhcp-server (15 мин)</h3>
+
+<div class="alt">
+<b>🟢 Альт Линукс:</b>
+<pre><code>su -
+apt-get update
+apt-get install dhcp-server
+systemctl enable dhcpd
+systemctl start dhcpd</code></pre>
+</div>
+
+<div class="astra">
+<b>🔵 Астра Линукс 1.8:</b>
+<pre><code>su -
+apt update
+apt install isc-dhcp-server
+systemctl enable isc-dhcp-server
+systemctl start isc-dhcp-server</code></pre>
+</div>
+
+<p><b>Ожидаемый результат:</b> служба запущена, статус <code>active (running)</code>.</p>
+</div>
+
+<div class="task">
+<h3>Задание 2. Настройка подсети (30 мин)</h3>
+
+<p>Откройте конфигурационный файл:</p>
+<div class="alt"><b>Альт:</b> <code>nano /etc/dhcp/dhcpd.conf</code></div>
+<div class="astra"><b>Астра:</b> <code>nano /etc/dhcp/dhcpd.conf</code></div>
+
+<p>Добавьте описание подсети:</p>
+<pre><code>default-lease-time 600;
+max-lease-time 7200;
+authoritative;
+log-facility local7;
+
+subnet 192.168.20.0 netmask 255.255.255.0 {
+    range 192.168.20.100 192.168.20.200;
+    option routers 192.168.20.1;
+    option domain-name-servers 192.168.10.10;
+    option domain-name "college.local";
+    option ntp-servers 192.168.10.10;
+}</code></pre>
+
+<p>Укажите интерфейс для DHCP-сервера:</p>
+<div class="alt">
+<b>🟢 Альт Линукс:</b>
+<pre><code>echo "DHCPDARGS=eth1" > /etc/sysconfig/dhcpd</code></pre>
+</div>
+
+<div class="astra">
+<b>🔵 Астра Линукс 1.8:</b>
+<pre><code>sed -i 's/INTERFACESv4=""/INTERFACESv4="eth1"/' /etc/default/isc-dhcp-server</code></pre>
+</div>
+
+<p>Перезапустите службу:</p>
+<pre><code>systemctl restart dhcpd          # Альт
+systemctl restart isc-dhcp-server # Астра
+systemctl status dhcpd</code></pre>
+
+<div class="warn">
+<b>⚠️ Проверка конфигурации:</b> перед перезапуском проверьте синтаксис:
+<pre><code>dhcpd -t -cf /etc/dhcp/dhcpd.conf</code></pre>
+</div>
+</div>
+
+<div class="task">
+<h3>Задание 3. Резервирование адреса по MAC (20 мин)</h3>
+
+<p>Добавьте в <code>dhcpd.conf</code> статическую привязку:</p>
+<pre><code>host admin-pc {
+    hardware ethernet 08:00:27:ab:cd:ef;
+    fixed-address 192.168.20.10;
+    option host-name "admin-pc";
+}</code></pre>
+
+<p>Узнайте MAC-адрес клиента:</p>
+<pre><code>ip link show eth0</code></pre>
+
+<p>Замените <code>08:00:27:ab:cd:ef</code> на реальный MAC-адрес клиента.</p>
+
+<p>Перезапустите dhcpd:</p>
+<pre><code>systemctl restart dhcpd</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 4. Проверка на клиенте (20 мин)</h3>
+
+<p>На клиентской ВМ запросите адрес:</p>
+<pre><code>dhclient -v eth0
+ip addr show eth0
+cat /var/lib/dhcp/dhclient.leases</code></pre>
+
+<p><b>Ожидаемый результат:</b> клиент получил IP-адрес из диапазона 192.168.20.100-200.</p>
+
+<p>Проверьте параметры:</p>
+<pre><code>cat /etc/resolv.conf
+ip route show</code></pre>
+</div>
+
+<div class="task">
+<h3>Задание 5. Анализ через tcpdump (15 мин)</h3>
+
+<p>На dhcp-server запустите перехват DHCP-трафика:</p>
+<pre><code>tcpdump -i eth1 -n port 67 or port 68</code></pre>
+
+<p>На клиенте выполните:</p>
+<pre><code>dhclient -r eth0
+dhclient -v eth0</code></pre>
+
+<p><b>Проанализируйте:</b></p>
+<ul>
+<li>Какие сообщения DHCP видите (Discover, Offer, Request, Acknowledge)?</li>
+<li>Какие порты используются (67, 68)?</li>
+<li>Какие опции передаются?</li>
+</ul>
+</div>
+
+<h2>❓ Контрольные вопросы</h2>
+<ol>
+<li>Опишите процесс DORA в DHCP.</li>
+<li>Чем отличается динамическое выделение адреса от статического?</li>
+<li>Для чего нужна директива <code>authoritative</code>?</li>
+<li>Как узнать MAC-адрес клиента?</li>
+<li>Какие порты использует DHCP?</li>
+</ol>
+
+<h2>📄 Требования к отчёту</h2>
+<ol>
+<li>Титульный лист (ФИО, группа, дата)</li>
+<li>Цель работы</li>
+<li>Схема стенда</li>
+<li>Ход работы с командами и скриншотами результатов</li>
+<li>Ответы на контрольные вопросы</li>
+<li>Выводы</li>
+</ol>
+
+<div class="nav">
+<a href="../index.html">← К навигатору</a> | <a href="../lectures/lecture_02_dhcp.html">← Лекция 2</a> | <a href="../labs/lab_05_dhcp_cluster.html">ЛР №5 →</a> | <a href="../tests/test_02_dhcp.html">Пройти тест →</a>
+</div>
+
+</body>
+</html>

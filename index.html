@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>МДК.02.02 — Программное обеспечение компьютерных сетей</title>
+<style>
+  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 1100px; margin: 20px auto; padding: 20px; background: #f5f7fa; color: #2c3e50; line-height: 1.6; }
+  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; padding-bottom: 10px; }
+  h2 { color: #2c5f8d; margin-top: 30px; }
+  .card { background: white; border-radius: 8px; padding: 20px; margin: 15px 0; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
+  .topic { border-left: 4px solid #1a4d7a; padding-left: 15px; margin: 10px 0; }
+  .topic.locked { border-left-color: #bdc3c7; opacity: 0.6; }
+  .topic.unlocked { border-left-color: #27ae60; }
+  a { color: #2c5f8d; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  .meta { color: #7f8c8d; font-size: 0.9em; }
+  .badge { display: inline-block; background: #1a4d7a; color: white; padding: 2px 8px; border-radius: 4px; font-size: 0.8em; margin-right: 5px; }
+  .badge.locked { background: #95a5a6; }
+  .lock { font-size: 1.2em; margin-right: 5px; }
+  .progress-info { background: #e8f5e9; padding: 10px; border-radius: 5px; margin: 15px 0; border-left: 4px solid #27ae60; }
+  .reset-btn { background: #e74c3c; color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-size: 13px; }
+  .reset-btn:hover { background: #c0392b; }
+  .simulator-card { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px; margin: 20px 0; }
+  .simulator-card h2 { color: white; margin-top: 0; }
+  .simulator-card a { color: #fff; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<h1>📚 МДК.02.02 — Программное обеспечение компьютерных сетей</h1>
+<p class="meta">👩‍🏫 Соловцева И.А. | 🎓 Спец. 09.02.06, 4 курс | ⏱ 70 часов | 🐧 Альт / Астра 1.8 | 📅 Декабрь 2026</p>
+
+<div class="progress-info">
+<b>📊 Ваш прогресс:</b> <span id="progress-text">Загрузка...</span>
+<button class="reset-btn" onclick="resetProgress()">🔄 Сбросить прогресс</button>
+</div>
+
+<div class="simulator-card">
+<h2>🎮 Интерактивный тренажёр командной строки</h2>
+<p>Практикуйтесь в выполнении команд Linux в безопасной среде. 8 сценариев по всем темам курса.</p>
+<a href="simulators/terminal.html">🚀 Открыть тренажёр →</a>
+</div>
+
+<div class="card">
+<h2>📖 Тема 2.1 — BIND (DNS)</h2>
+<div class="topic" id="topic-1">
+<span class="lock" id="lock-1">🔓</span>
+<span class="badge">Лекция</span> <a href="lectures/lecture_01_dns.html">Протокол DNS. Служба BIND</a> — 2 ч<br>
+<span class="badge">ЛР</span> <a href="labs/lab_01_bind.html">№1. Установка и настройка BIND</a> — 2 ч<br>
+<span class="badge">ЛР</span> <a href="labs/lab_02_master_slave.html">№2. Master/Slave BIND</a> — 2 ч<br>
+<span class="badge">ЛР</span> <a href="labs/lab_03_scripts.html">№3. Скрипты автоматизации DNS</a> — 1 ч<br>
+<span class="badge">Тест</span> <a href="tests/test_01_dns.html">Интерактивный тест</a><br>
+<span class="badge">ПА</span> <a href="assessment/pa_01_bind.html">Промежуточная аттестация</a> — 1 ч
+</div>
+</div>
+
+<div class="card">
+<h2>📖 Тема 2.2 — DHCP</h2>
+<div class="topic locked" id="topic-2">
+<span class="lock" id="lock-2">🔒</span>
+<span class="badge locked">Лекция</span> <span id="link-2-lecture">Протокол DHCP. dhcp-server, dnsmasq, kea</span> — 2 ч<br>
+<span class="badge locked">ЛР</span> <span id="link-2-lab4">ЛР №4–7</span><br>
+<span class="badge locked">Тест</span> <span id="link-2-test">Интерактивный тест</span><br>
+<span class="badge locked">ПА</span> <span id="link-2-pa">Промежуточная аттестация</span>
+</div>
+</div>
+
+<div class="card">
+<h2>📖 Тема 2.3 — NFS, SMB, FTP, rsync</h2>
+<div class="topic locked" id="topic-3">
+<span class="lock" id="lock-3">🔒</span>
+<span class="badge locked">Лекция</span> <span id="link-3-lecture">Сетевые файловые системы</span> — 2 ч<br>
+<span class="badge locked">ЛР</span> <span id="link-3-labs">ЛР №8–11</span><br>
+<span class="badge locked">Тест</span> <span id="link-3-test">Интерактивный тест</span><br>
+<span class="badge locked">ПА</span> <span id="link-3-pa">Промежуточная аттестация</span>
+</div>
+</div>
+
+<div class="card">
+<h2>📖 Тема 2.4 — Samba DC, FreeIPA</h2>
+<div class="topic locked" id="topic-4">
+<span class="lock" id="lock-4">🔒</span>
+<span class="badge locked">Лекция</span> <span id="link-4-lecture">Контроллеры домена. Kerberos, RADIUS</span> — 2 ч<br>
+<span class="badge locked">ЛР</span> <span id="link-4-labs">ЛР №12–13</span><br>
+<span class="badge locked">Тест</span> <span id="link-4-test">Интерактивный тест</span><br>
+<span class="badge locked">ПА</span> <span id="link-4-pa">Промежуточная аттестация</span>
+</div>
+</div>
+
+<div class="card">
+<h2>📖 Тема 2.5 — Web-службы</h2>
+<div class="topic locked" id="topic-5">
+<span class="lock" id="lock-5">🔒</span>
+<span class="badge locked">Лекция</span> <span id="link-5-lecture">Apache, Nginx, LAMP, reverse proxy</span> — 2 ч<br>
+<span class="badge locked">ЛР</span> <span id="link-5-labs">ЛР №14–16</span><br>
+<span class="badge locked">Тест</span> <span id="link-5-test">Интерактивный тест</span><br>
+<span class="badge locked">ПА</span> <span id="link-5-pa">Промежуточная аттестация</span>
+</div>
+</div>
+
+<div class="card">
+<h2>📖 Тема 2.6 — Центр сертификации</h2>
+<div class="topic locked" id="topic-6">
+<span class="lock" id="lock-6">🔒</span>
+<span class="badge locked">Лекция</span> <span id="link-6-lecture">PKI, OpenSSL, easy-rsa, HTTPS, SSH</span> — 2 ч<br>
+<span class="badge locked">ЛР</span> <span id="link-6-labs">ЛР №17–19</span><br>
+<span class="badge locked">Тест</span> <span id="link-6-test">Интерактивный тест</span><br>
+<span class="badge locked">ПА</span> <span id="link-6-pa">Промежуточная аттестация</span>
+</div>
+</div>
+
+<div class="card">
+<h2>📖 Тема 2.7 — CUPS</h2>
+<div class="topic locked" id="topic-7">
+<span class="lock" id="lock-7">🔒</span>
+<span class="badge locked">Лекция</span> <span id="link-7-lecture">Подсистема CUPS. Публикация принтеров</span> — 1 ч<br>
+<span class="badge locked">ЛР</span> <span id="link-7-lab">ЛР №22</span><br>
+<span class="badge locked">Тест</span> <span id="link-7-test">Интерактивный тест</span><br>
+<span class="badge locked">ПА</span> <span id="link-7-pa">Промежуточная аттестация</span>
+</div>
+</div>
+
+<div class="card">
+<h2>📖 Тема 2.8 — chrony</h2>
+<div class="topic locked" id="topic-8">
+<span class="lock" id="lock-8">🔒</span>
+<span class="badge locked">Лекция</span> <span id="link-8-lecture">Служба chrony. Понятие стратума</span> — 1 ч<br>
+<span class="badge locked">ЛР</span> <span id="link-8-lab">ЛР №23</span><br>
+<span class="badge locked">Тест</span> <span id="link-8-test">Интерактивный тест</span><br>
+<span class="badge locked">ПА</span> <span id="link-8-pa">Промежуточная аттестация</span>
+</div>
+</div>
+
+<div class="card">
+<h2>🎯 Итоговая аттестация</h2>
+<div class="topic locked" id="topic-final">
+<span class="lock" id="lock-final">🔒</span>
+<span class="badge locked">ДЗ</span> <span id="link-final">Дифференцированный зачёт (4 варианта)</span> — 2 ч
+</div>
+</div>
+
+<script>
+// Ссылки для разблокировки
+const topicLinks = {
+  2: {
+    lecture: { href: 'lectures/lecture_02_dhcp.html', text: 'Протокол DHCP. dhcp-server, dnsmasq, kea' },
+    labs: [
+      { id: 'link-2-lab4', href: 'labs/lab_04_dhcp.html', text: 'ЛР №4–7' }
+    ],
+    test: { href: 'tests/test_02_dhcp.html', text: 'Интерактивный тест' },
+    pa: { href: 'assessment/pa_02_dhcp.html', text: 'Промежуточная аттестация' }
+  },
+  3: {
+    lecture: { href: 'lectures/lecture_03_fs.html', text: 'Сетевые файловые системы' },
+    labs: [{ id: 'link-3-labs', href: 'labs/lab_08_samba.html', text: 'ЛР №8–11' }],
+    test: { href: 'tests/test_03_fs.html', text: 'Интерактивный тест' },
+    pa: { href: 'assessment/pa_03_fs.html', text: 'Промежуточная аттестация' }
+  },
+  4: {
+    lecture: { href: 'lectures/lecture_04_dc.html', text: 'Контроллеры домена. Kerberos, RADIUS' },
+    labs: [{ id: 'link-4-labs', href: 'labs/lab_12_samba_dc.html', text: 'ЛР №12–13' }],
+    test: { href: 'tests/test_04_dc.html', text: 'Интерактивный тест' },
+    pa: { href: 'assessment/pa_04_dc.html', text: 'Промежуточная аттестация' }
+  },
+  5: {
+    lecture: { href: 'lectures/lecture_05_web.html', text: 'Apache, Nginx, LAMP, reverse proxy' },
+    labs: [{ id: 'link-5-labs', href: 'labs/lab_14_lamp.html', text: 'ЛР №14–16' }],
+    test: { href: 'tests/test_05_web.html', text: 'Интерактивный тест' },
+    pa: { href: 'assessment/pa_05_web.html', text: 'Промежуточная аттестация' }
+  },
+  6: {
+    lecture: { href: 'lectures/lecture_06_pki.html', text: 'PKI, OpenSSL, easy-rsa, HTTPS, SSH' },
+    labs: [{ id: 'link-6-labs', href: 'labs/lab_17_ca.html', text: 'ЛР №17–19' }],
+    test: { href: 'tests/test_06_pki.html', text: 'Интерактивный тест' },
+    pa: { href: 'assessment/pa_06_pki.html', text: 'Промежуточная аттестация' }
+  },
+  7: {
+    lecture: { href: 'lectures/lecture_07_cups.html', text: 'Подсистема CUPS. Публикация принтеров' },
+    labs: [{ id: 'link-7-lab', href: 'labs/lab_22_cups.html', text: 'ЛР №22' }],
+    test: { href: 'tests/test_07_cups.html', text: 'Интерактивный тест' },
+    pa: { href: 'assessment/pa_07_cups.html', text: 'Промежуточная аттестация' }
+  },
+  8: {
+    lecture: { href: 'lectures/lecture_08_chrony.html', text: 'Служба chrony. Понятие стратума' },
+    labs: [{ id: 'link-8-lab', href: 'labs/lab_23_chrony.html', text: 'ЛР №23' }],
+    test: { href: 'tests/test_08_chrony.html', text: 'Интерактивный тест' },
+    pa: { href: 'assessment/pa_08_chrony.html', text: 'Промежуточная аттестация' }
+  }
+};
+
+function checkTopicCompletion(topicNum) {
+  const testKey = 'test_' + String(topicNum).padStart(2, '0') + '_passed';
+  const paKey = 'pa_' + String(topicNum).padStart(2, '0') + '_completed';
+  return localStorage.getItem(testKey) === 'true' && localStorage.getItem(paKey) === 'true';
+}
+
+function unlockTopic(topicNum) {
+  const topic = document.getElementById('topic-' + topicNum);
+  const lock = document.getElementById('lock-' + topicNum);
+  if (!topic || !lock) return;
+  topic.classList.remove('locked');
+  topic.classList.add('unlocked');
+  lock.textContent = '🔓';
+  const links = topicLinks[topicNum];
+  if (links) {
+    const lectureEl = document.getElementById('link-' + topicNum + '-lecture');
+    if (lectureEl) {
+      const a = document.createElement('a');
+      a.href = links.lecture.href;
+      a.textContent = links.lecture.text;
+      lectureEl.replaceWith(a);
+    }
+    links.labs.forEach(lab => {
+      const labEl = document.getElementById(lab.id);
+      if (labEl) {
+        const a = document.createElement('a');
+        a.href = lab.href;
+        a.textContent = lab.text;
+        labEl.replaceWith(a);
+      }
+    });
+    const testEl = document.getElementById('link-' + topicNum + '-test');
+    if (testEl) {
+      const a = document.createElement('a');
+      a.href = links.test.href;
+      a.textContent = links.test.text;
+      testEl.replaceWith(a);
+    }
+    const paEl = document.getElementById('link-' + topicNum + '-pa');
+    if (paEl) {
+      const a = document.createElement('a');
+      a.href = links.pa.href;
+      a.textContent = links.pa.text;
+      paEl.replaceWith(a);
+    }
+  }
+}
+
+function updateProgressDisplay() {
+  let unlocked = 1;
+  for (let i = 2; i <= 8; i++) {
+    if (checkTopicCompletion(i - 1)) {
+      unlocked = i;
+    } else break;
+  }
+  document.getElementById('progress-text').textContent = 
+    `Открыто тем: ${unlocked} из 8. Пройдите тест и ПА темы ${unlocked}, чтобы открыть следующую.`;
+}
+
+function initProgress() {
+  for (let i = 2; i <= 8; i++) {
+    if (checkTopicCompletion(i - 1)) {
+      unlockTopic(i);
+    }
+  }
+  if (checkTopicCompletion(8)) {
+    const finalTopic = document.getElementById('topic-final');
+    const finalLock = document.getElementById('lock-final');
+    finalTopic.classList.remove('locked');
+    finalTopic.classList.add('unlocked');
+    finalLock.textContent = '🔓';
+    const finalLink = document.getElementById('link-final');
+    const a = document.createElement('a');
+    a.href = 'assessment/final_exam.html';
+    a.textContent = 'Дифференцированный зачёт (4 варианта)';
+    finalLink.replaceWith(a);
+  }
+  updateProgressDisplay();
+}
+
+function resetProgress() {
+  if (confirm('Сбросить весь прогресс? Все отметки о выполнении будут удалены.')) {
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key.startsWith('test_') || key.startsWith('pa_') || key.startsWith('simulator_')) {
+        localStorage.removeItem(key);
+      }
+    }
+    location.reload();
+  }
+}
+
+initProgress();
+</script>
+
+</body>
+</html>
