@@ -352,14 +352,28 @@ function getAnswers() {
 }
 
 function lockTest() {
+    // Блокируем radio-кнопки и textarea
     document.querySelectorAll('input[type="radio"]').forEach(r => r.disabled = true);
     document.querySelectorAll('textarea').forEach(t => t.disabled = true);
-    document.getElementById('fio').disabled = true;
-    document.getElementById('group').disabled = true;
-    document.getElementById('date').disabled = true;
-    document.getElementById('btn-submit').disabled = true;
-    document.getElementById('btn-reset').disabled = true;
+    
+    // Блокируем поля студента
+    const fioInput = document.getElementById('fio');
+    const groupInput = document.getElementById('group');
+    const dateInput = document.getElementById('date');
+    if (fioInput) fioInput.disabled = true;
+    if (groupInput) groupInput.disabled = true;
+    if (dateInput) dateInput.disabled = true;
+    
+    // Блокируем кнопки через querySelector (по классу, а не по id)
+    const submitBtn = document.querySelector('.btn-submit');
+    const resetBtn = document.querySelector('.btn-reset');
+    if (submitBtn) submitBtn.disabled = true;
+    if (resetBtn) resetBtn.disabled = true;
+    
+    // Добавляем класс locked для label
     document.querySelectorAll('.options label').forEach(l => l.classList.add('locked'));
+    
+    // Показываем уведомление о блокировке (если оно есть)
     const notice = document.getElementById('locked-notice');
     if (notice) notice.style.display = 'block';
 }
@@ -473,9 +487,9 @@ function sendToGoogleSheet(score, total, grade) {
     try {
         const payload = {
             student: {
-                fio: document.getElementById('fio').value || 'Не указано',
-                group: document.getElementById('group').value || 'Не указана',
-                date: document.getElementById('date').value || new Date().toISOString().split('T')[0]
+                fio: (document.getElementById('fio')?.value) || 'Не указано',
+                group: (document.getElementById('group')?.value) || 'Не указана',
+                date: (document.getElementById('date')?.value) || new Date().toISOString().split('T')[0]
             },
             score: score,
             total: total,
@@ -483,10 +497,15 @@ function sendToGoogleSheet(score, total, grade) {
             questions: getAnswers().questions
         };
 
-        const submitBtn = document.getElementById('btn-submit');
-        const originalText = submitBtn.textContent;
-        submitBtn.textContent = '⏳ Сохранение в журнал...';
-        submitBtn.disabled = true;
+        // Ищем кнопку через querySelector (по классу)
+        const submitBtn = document.querySelector('.btn-submit');
+        let originalText = '';
+        
+        if (submitBtn) {
+            originalText = submitBtn.textContent;
+            submitBtn.textContent = '⏳ Сохранение в журнал...';
+            submitBtn.disabled = true;
+        }
 
         fetch(GOOGLE_SCRIPT_URL, {
             method: 'POST',
@@ -495,17 +514,23 @@ function sendToGoogleSheet(score, total, grade) {
         .then(response => response.json())
         .then(data => {
             if (data.status === 'success') {
-                console.log('Данные успешно отправлены в Google Таблицу');
+                console.log('✅ Данные успешно отправлены в Google Таблицу');
             } else {
-                console.error('Ошибка сервера Google:', data.message);
+                console.error('❌ Ошибка сервера Google:', data.message);
             }
         })
         .catch(error => {
-            console.error('Ошибка сети при отправке:', error);
-            document.getElementById('result').innerHTML += '<br><b style="color:#e67e22">⚠️ Не удалось сохранить в онлайн-журнал (проверьте интернет или блокировщик рекламы). Сделайте скриншот.</b>';
+            console.error('❌ Ошибка сети при отправке:', error);
+            const result = document.getElementById('result');
+            if (result) {
+                result.innerHTML += '<br><b style="color:#e67e22">⚠️ Не удалось сохранить в онлайн-журнал. Сделайте скриншот.</b>';
+            }
         })
         .finally(() => {
-            submitBtn.textContent = originalText;
+            // Возвращаем кнопку в исходное состояние
+            if (submitBtn) {
+                submitBtn.textContent = originalText;
+            }
         });
     } catch (error) {
         console.error('Критическая ошибка отправки:', error);
