@@ -286,261 +286,290 @@
 
   <div class="result" id="result"></div>
 
-  <script>
-    function getAnswers() {
-      const answers = {
+ <script>
+// =====================================================================
+// 1. НАСТРОЙКИ (ВСТАВЬТЕ СЮДА ВАШ URL ИЗ GOOGLE APPS SCRIPT)
+// =====================================================================
+const TEST_ID = '01';
+const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz3I8a5fStq7tTwftmrGjZzE_uVAl5BSQmmkxzmhYbFCeASjFcpe7kz-MxEVazasPKu/exec"; 
+
+// =====================================================================
+// 2. УНИВЕРСАЛЬНОЕ ХРАНИЛИЩЕ (LocalStorage + Cookies fallback)
+// =====================================================================
+const ProgressStore = {
+    set: function(key, value) {
+        try {
+            localStorage.setItem(key, value);
+        } catch (e) {
+            const date = new Date();
+            date.setTime(date.getTime() + (365*24*60*60*1000));
+            document.cookie = encodeURIComponent(key) + "=" + encodeURIComponent(value) + ";expires=" + date.toUTCString() + ";path=/";
+        }
+    },
+    get: function(key) {
+        try {
+            const val = localStorage.getItem(key);
+            if (val !== null) return val;
+        } catch (e) {}
+        const nameEQ = encodeURIComponent(key) + "=";
+        const ca = document.cookie.split(';');
+        for (let i = 0; i < ca.length; i++) {
+            let c = ca[i].trim();
+            if (c.indexOf(nameEQ) === 0) return decodeURIComponent(c.substring(nameEQ.length, c.length));
+        }
+        return null;
+    },
+    remove: function(key) {
+        try { localStorage.removeItem(key); } catch (e) {}
+        document.cookie = encodeURIComponent(key) + '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/';
+    }
+};
+
+// =====================================================================
+// 3. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+// =====================================================================
+function getAnswers() {
+    const answers = {
         student: {
-          fio: document.getElementById('fio').value,
-          group: document.getElementById('group').value,
-          date: document.getElementById('date').value,
-          timestamp: new Date().toISOString()
+            fio: document.getElementById('fio').value,
+            group: document.getElementById('group').value,
+            date: document.getElementById('date').value,
+            timestamp: new Date().toISOString()
         },
         questions: []
-      };
-      document.querySelectorAll('.question').forEach(q => {
+    };
+    document.querySelectorAll('.question').forEach(q => {
         const qNum = q.dataset.q;
         const type = q.dataset.type;
         if (type === 'single') {
-          const selected = q.querySelector('input[type="radio"]:checked');
-          answers.questions.push({
-            question: qNum,
-            type: 'single',
-            answer: selected ? selected.value : null
-          });
+            const selected = q.querySelector('input[type="radio"]:checked');
+            answers.questions.push({ question: qNum, type: 'single', answer: selected ? selected.value : null });
         } else {
-          answers.questions.push({
-            question: qNum,
-            type: 'text',
-            answer: document.getElementById('q' + qNum + '_text').value
-          });
+            answers.questions.push({ question: qNum, type: 'text', answer: document.getElementById('q' + qNum + '_text').value });
         }
-      });
-      return answers;
-    }
-
-    function checkAnswers() {
-      // Ограничение: тест выполняется только 1 раз
-      const testName = document.title;
-      if (localStorage.getItem('test_done_' + testName)) {
-        alert('Тест уже был выполнен ранее. Повторное прохождение запрещено.');
-        return;
-      }
-      const fio = document.getElementById('fio').value.trim();
-      const group = document.getElementById('group').value.trim();
-      if (!fio || !group) {
-        alert('Перед проверкой заполните ФИО и группу.');
-        return;
-      }
-      localStorage.setItem('test_done_' + testName, new Date().toISOString());
-        // ... (предыдущий код функции checkAnswers, где уже рассчитаны score и grade) ...
-
-  // 1. Собираем данные для отправки
-  const payload = {
-    student: {
-      fio: document.getElementById('fio').value || 'Не указано',
-      group: document.getElementById('group').value || 'Не указана',
-      date: document.getElementById('date').value || new Date().toISOString().split('T')[0]
-    },
-    score: score,
-    total: total,
-    grade: grade,
-    questions: getAnswers().questions // Массив с ответами студента
-  };
-
-  // 2. Отправляем данные в Google Таблицу
-  // Показываем студенту, что идёт сохранение
-  const submitBtn = document.getElementById('btn-submit');
-  const originalBtnText = submitBtn.textContent;
-  submitBtn.textContent = '⏳ Сохранение в журнал...';
-  submitBtn.disabled = true;
-
-  fetch(GOOGLE_SCRIPT_URL, {
-    method: 'POST',
-    body: JSON.stringify(payload)
-  })
-  .then(response => response.json())
-  .then(data => {
-    if (data.status === 'success') {
-      console.log('Данные успешно отправлены в Google Таблицу');
-    } else {
-      console.error('Ошибка сервера Google:', data.message);
-    }
-  })
-  .catch(error => {
-    console.error('Ошибка сети при отправке:', error);
-    // Даже если интернет пропал, мы не блокируем показ результата студенту, 
-    // но можем вывести предупреждение
-    result.innerHTML += '<br><br><b style="color:#e67e22">⚠️ Не удалось сохранить результат в онлайн-журнал (проверьте интернет). Сделайте скриншот этой страницы.</b>';
-  })
-  .finally(() => {
-    // Возвращаем кнопку в исходное состояние (хотя она всё равно будет заблокирована ниже)
-    submitBtn.textContent = originalBtnText;
-  });
-
-  // 3. Сохраняем локально и блокируем тест (ваш существующий код)
-  try {
-    ProgressStore.set('test_' + TEST_ID + '_attempted', 'true');
-    // ... остальной ваш код ProgressStore.set ...
-      lockTest();
-      let score = 0;
-      let total = 10;
-      document.querySelectorAll('.question[data-type="single"]').forEach(q => {
-        const correct = q.dataset.answer;
-        const selected = q.querySelector('input[type="radio"]:checked');
-        const status = document.createElement('div');
-        if (selected && selected.value === correct) {
-          score++;
-          status.innerHTML = '<span class="correct">✓ Верно</span>';
-        } else {
-          status.innerHTML = '<span class="incorrect">✗ Неверно (правильный ответ: ' + correct + ')</span>';
-        }
-        if (!q.querySelector('.feedback')) {
-          q.appendChild(status);
-          status.classList.add('feedback');
-        }
-      });
-      const result = document.getElementById('result');
-      result.style.display = 'block';
-      result.innerHTML = '<b>Результат:</b> ' + score + ' из ' + total + ' по тестовым вопросам.<br>' +
-        '<b>Оценка:</b> ' + (score >= 9 ? 'отлично' : score >= 7 ? 'хорошо' : score >= 5 ? 'удовлетворительно' : 'неудовлетворительно');
-    }
-
-    function downloadJSON() {
-  try {
-    const data = getAnswers();
-    const jsonString = JSON.stringify(data, null, 2);
-    const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    
-    const a = document.createElement('a');
-    a.href = url;
-    // Очищаем имя файла от пробелов и спецсимволов для надёжного скачивания
-    const safeName = (data.student.fio || 'student').replace(/[^a-zA-Z0-9а-яА-ЯёЁ_-]/g, '_');
-    a.download = `test_dns_${safeName}.json`;
-    
-    // ВАЖНО: добавляем элемент в DOM перед кликом (решает проблему Safari и некоторых версий Chrome)
-    document.body.appendChild(a);
-    a.click();
-    
-    // Очищаем память и удаляем элемент
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  } catch (error) {
-    console.error('Ошибка скачивания JSON:', error);
-    alert('Не удалось скачать файл. Пожалуйста, отключите блокировщики рекламы или попробуйте другой браузер.');
-  }
-}
-
-function downloadCSV() {
-  try {
-    const data = getAnswers();
-    let csv = 'Вопрос;Тип;Ответ\n';
-    
-    data.questions.forEach(q => {
-      // Заменяем переносы строк и точки с запятой в ответах, чтобы не сломать CSV
-      const safeAnswer = (q.answer || '').replace(/[\n\r;]/g, ' | ').trim();
-      csv += `${q.question};${q.type};${safeAnswer}\n`;
     });
-    
-    csv = `ФИО;${data.student.fio || 'Не указано'}\n` +
-          `Группа;${data.student.group || 'Не указана'}\n` +
-          `Дата;${data.student.date || 'Не указана'}\n\n` + csv;
-          
-    // Добавляем BOM (\uFEFF) для корректного открытия кириллицы в Excel
-    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    
-    const a = document.createElement('a');
-    a.href = url;
-    const safeName = (data.student.fio || 'student').replace(/[^a-zA-Z0-9а-яА-ЯёЁ_-]/g, '_');
-    a.download = `test_dns_${safeName}.csv`;
-    
-    document.body.appendChild(a);
-    a.click();
-    
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  } catch (error) {
-    console.error('Ошибка скачивания CSV:', error);
-    alert('Не удалось скачать файл. Пожалуйста, отключите блокировщики рекламы или попробуйте другой браузер.');
-  }
+    return answers;
 }
 
-    // ============================================================
-    // ЗАГЛУШКА (stub): отправка результатов в Google-таблицу
-    // через веб-приложение (Google Apps Script / Web App).
-    // Реальная интеграция не подключена: функция имитирует отправку,
-    // выводит уведомление и логирует данные в консоль.
-    //
-    // Для подключения реального приложения необходимо:
-    // 1. В Google Таблице открыть: Расширения → Apps Script.
-    // 2. Создать функцию doGet(e)/doPost(e), записывающую строку
-    //    листа (ФИО, группа, дата, балл, JSON ответов).
-    // 3. Опубликовать скрипт как Веб-приложение (Развертывание →
-    //    Новое развертывание → Тип "Веб-приложение", доступ "Все").
-    // 4. Указать полученный URL в константе GOOGLE_SCRIPT_URL ниже.
-    // ============================================================
-    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz3I8a5fStq7tTwftmrGjZzE_uVAl5BSQmmkxzmhYbFCeASjFcpe7kz-MxEVazasPKu/exec'; // TODO: вставить URL веб-приложения Apps Script
+function lockTest() {
+    document.querySelectorAll('input[type="radio"]').forEach(r => r.disabled = true);
+    document.querySelectorAll('textarea').forEach(t => t.disabled = true);
+    document.getElementById('fio').disabled = true;
+    document.getElementById('group').disabled = true;
+    document.getElementById('date').disabled = true;
+    document.getElementById('btn-submit').disabled = true;
+    document.getElementById('btn-reset').disabled = true;
+    document.querySelectorAll('.options label').forEach(l => l.classList.add('locked'));
+    const notice = document.getElementById('locked-notice');
+    if (notice) notice.style.display = 'block';
+}
 
-    function sendToGoogleSheet() {
-      const data = getAnswers();
-      if (!data.student.fio.trim() || !data.student.group.trim()) {
-        alert('Перед отправкой результатов заполните ФИО и группу.');
-        return;
-      }
+function checkIfAlreadyAttempted() {
+    try {
+        if (ProgressStore.get('test_' + TEST_ID + '_attempted') === 'true') {
+            lockTest();
+            const score = ProgressStore.get('test_' + TEST_ID + '_score') || '?';
+            const total = ProgressStore.get('test_' + TEST_ID + '_total') || '10';
+            const grade = ProgressStore.get('test_' + TEST_ID + '_grade') || 'неизвестно';
+            const fio = ProgressStore.get('test_' + TEST_ID + '_fio') || 'не указан';
+            const date = ProgressStore.get('test_' + TEST_ID + '_attempt_date') || 'неизвестно';
+            const formattedDate = date !== 'неизвестно' ? new Date(date).toLocaleString('ru-RU') : date;
+            
+            const prevResult = document.getElementById('previous-result');
+            if (prevResult) {
+                prevResult.innerHTML = '<b>Студент:</b> ' + fio + '<br><b>Дата:</b> ' + formattedDate + '<br><b>Результат:</b> ' + score + ' из ' + total + '<br><b>Оценка:</b> ' + grade;
+            }
+        }
+    } catch (e) { console.warn('Ошибка проверки прогресса:', e); }
+}
 
-      // Формируем полезную нагрузку, которую приняло бы приложение
-      const payload = {
-        test: document.title,
-        student: data.student,
-        questions: data.questions
-      };
-
-      if (!GOOGLE_SCRIPT_URL) {
-        // Заглушка: приложение не подключено — только имитация отправки
-        console.log('[STUB] Отправка результатов в Google-таблицу (приложение не подключено):', payload);
-        alert('⚠️ Заглушка: подключение к Google-таблице через приложение ещё не настроено.\n\n' +
-          'Данные сформированы и записаны в консоль браузера (F12).\n' +
-          'Для реальной отправки укажите URL веб-приложения Apps Script в переменной GOOGLE_SCRIPT_URL.');
-        return;
-      }
-
-      // Ниже — зарезервированный путь реальной отправки (выполняется, только если указан URL)
-      fetch(GOOGLE_SCRIPT_URL, {
-        method: 'POST',
-        mode: 'no-cors',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload)
-      })
-        .then(() => alert('✅ Результаты отправлены в Google-таблицу!'))
-        .catch(err => alert('❌ Ошибка отправки: ' + err));
+function teacherReset() {
+    if (confirm('Сбросить попытку? Студент сможет пройти тест заново.')) {
+        ProgressStore.remove('test_' + TEST_ID + '_attempted');
+        ProgressStore.remove('test_' + TEST_ID + '_attempt_date');
+        ProgressStore.remove('test_' + TEST_ID + '_score');
+        ProgressStore.remove('test_' + TEST_ID + '_total');
+        ProgressStore.remove('test_' + TEST_ID + '_grade');
+        ProgressStore.remove('test_' + TEST_ID + '_fio');
+        ProgressStore.remove('test_' + TEST_ID + '_passed');
+        location.reload();
     }
+}
 
-    function resetForm() {
-      if (confirm('Очистить все ответы?')) {
+function resetForm() {
+    if (confirm('Очистить все ответы?')) {
         document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
         document.querySelectorAll('textarea').forEach(t => t.value = '');
         document.getElementById('result').style.display = 'none';
         document.querySelectorAll('.feedback').forEach(f => f.remove());
-      }
+    }
+}
+
+// =====================================================================
+// 4. ОСНОВНАЯ ФУНКЦИЯ ПРОВЕРКИ (С ИСПРАВЛЕННЫМИ TRY...CATCH)
+// =====================================================================
+function checkAnswers() {
+    try {
+        if (ProgressStore.get('test_' + TEST_ID + '_attempted') === 'true') {
+            alert('Тест уже был пройден. Повторное выполнение недоступно.');
+            return;
+        }
+    } catch (e) { console.warn('Не удалось проверить статус:', e); }
+
+    let score = 0;
+    let total = 10;
+    document.querySelectorAll('.question[data-type="single"]').forEach(q => {
+        const correct = q.dataset.answer;
+        const selected = q.querySelector('input[type="radio"]:checked');
+        const status = document.createElement('div');
+        if (selected && selected.value === correct) {
+            score++;
+            status.innerHTML = '<span class="correct">✓ Верно</span>';
+        } else {
+            status.innerHTML = '<span class="incorrect">✗ Неверно (правильный ответ: ' + correct + ')</span>';
+        }
+        if (!q.querySelector('.feedback')) {
+            q.appendChild(status);
+            status.classList.add('feedback');
+        }
+    });
+
+    const grade = score >= 9 ? 'отлично' : score >= 7 ? 'хорошо' : score >= 5 ? 'удовлетворительно' : 'неудовлетворительно';
+    const result = document.getElementById('result');
+    result.style.display = 'block';
+    result.innerHTML = '<b>Результат:</b> ' + score + ' из ' + total + '<br><b>Оценка:</b> ' + grade;
+
+    // Сохранение локально
+    try {
+        ProgressStore.set('test_' + TEST_ID + '_attempted', 'true');
+        ProgressStore.set('test_' + TEST_ID + '_attempt_date', new Date().toISOString());
+        ProgressStore.set('test_' + TEST_ID + '_score', String(score));
+        ProgressStore.set('test_' + TEST_ID + '_total', String(total));
+        ProgressStore.set('test_' + TEST_ID + '_grade', grade);
+        ProgressStore.set('test_' + TEST_ID + '_fio', document.getElementById('fio').value || 'не указан');
+        
+        if (score >= 7) {
+            ProgressStore.set('test_' + TEST_ID + '_passed', 'true');
+            result.innerHTML += '<br><br><b style="color:#27ae60">🎉 Тест пройден! Выполните задания ПА для открытия следующей темы.</b>';
+        } else {
+            result.innerHTML += '<br><br><b style="color:#dc3545">⚠️ Тест не пройден. Обратитесь к преподавателю.</b>';
+        }
+    } catch (e) {
+        console.error('Ошибка сохранения:', e);
+        result.innerHTML += '<br><br><b style="color:#dc3545">⚠️ Не удалось сохранить результат локально.</b>';
     }
 
-    // Блокировка теста после однократного выполнения
-    function lockTest() {
-      document.querySelectorAll('.question input, .question textarea').forEach(el => el.disabled = true);
-      document.querySelectorAll('.buttons button').forEach(b => { if (b.id !== 'btnReset') b.disabled = true; });
-      const reset = document.getElementById('btnReset');
-      if (reset) { reset.disabled = true; reset.style.display = 'none'; }
+    // Отправка в Google Таблицу
+    sendToGoogleSheet(score, total, grade);
+
+    // Блокировка теста
+    lockTest();
+}
+
+// =====================================================================
+// 5. ОТПРАВКА В GOOGLE ТАБЛИЦУ
+// =====================================================================
+function sendToGoogleSheet(score, total, grade) {
+    try {
+        const payload = {
+            student: {
+                fio: document.getElementById('fio').value || 'Не указано',
+                group: document.getElementById('group').value || 'Не указана',
+                date: document.getElementById('date').value || new Date().toISOString().split('T')[0]
+            },
+            score: score,
+            total: total,
+            grade: grade,
+            questions: getAnswers().questions
+        };
+
+        const submitBtn = document.getElementById('btn-submit');
+        const originalText = submitBtn.textContent;
+        submitBtn.textContent = '⏳ Сохранение в журнал...';
+        submitBtn.disabled = true;
+
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify(payload)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                console.log('Данные успешно отправлены в Google Таблицу');
+            } else {
+                console.error('Ошибка сервера Google:', data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Ошибка сети при отправке:', error);
+            document.getElementById('result').innerHTML += '<br><b style="color:#e67e22">⚠️ Не удалось сохранить в онлайн-журнал (проверьте интернет или блокировщик рекламы). Сделайте скриншот.</b>';
+        })
+        .finally(() => {
+            submitBtn.textContent = originalText;
+        });
+    } catch (error) {
+        console.error('Критическая ошибка отправки:', error);
     }
-    if (localStorage.getItem('test_done_' + document.title)) {
-      lockTest();
-      const res = document.getElementById('result');
-      if (res) {
-        res.style.display = 'block';
-        res.innerHTML = 'Тест уже выполнен. Повторное прохождение запрещено.';
-      }
+}
+
+// =====================================================================
+// 6. СКАЧИВАНИЕ ФАЙЛОВ (ИСПРАВЛЕНО ДЛЯ GITHUB PAGES)
+// =====================================================================
+function downloadJSON() {
+    try {
+        const data = getAnswers();
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const safeName = (data.student.fio || 'student').replace(/[^a-zA-Z0-9а-яА-ЯёЁ_-]/g, '_');
+        a.download = `test_dns_${safeName}.json`;
+        
+        // КЛЮЧЕВОЕ ИСПРАВЛЕНИЕ: добавляем элемент в DOM перед кликом
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    } catch (error) {
+        console.error('Ошибка скачивания JSON:', error);
+        alert('Не удалось скачать файл. Отключите блокировщики рекламы (AdBlock/uBlock) и попробуйте снова.');
     }
-  </script>
+}
+
+function downloadCSV() {
+    try {
+        const data = getAnswers();
+        let csv = 'Вопрос;Тип;Ответ\n';
+        data.questions.forEach(q => {
+            const safeAnswer = (q.answer || '').replace(/[\n\r;]/g, ' | ').trim();
+            csv += `${q.question};${q.type};${safeAnswer}\n`;
+        });
+        csv = `ФИО;${data.student.fio || 'Не указано'}\nГруппа;${data.student.group || 'Не указана'}\nДата;${data.student.date || 'Не указана'}\n\n` + csv;
+        
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const safeName = (data.student.fio || 'student').replace(/[^a-zA-Z0-9а-яА-ЯёЁ_-]/g, '_');
+        a.download = `test_dns_${safeName}.csv`;
+        
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+    } catch (error) {
+        console.error('Ошибка скачивания CSV:', error);
+        alert('Не удалось скачать файл. Отключите блокировщики рекламы и попробуйте снова.');
+    }
+}
+
+// =====================================================================
+// 7. ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ
+// =====================================================================
+document.addEventListener('DOMContentLoaded', function() {
+    checkIfAlreadyAttempted();
+});
+</script>
 
 </body>
 
