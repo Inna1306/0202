@@ -264,20 +264,11 @@ function downloadCSV() {
 }
 
 // ============================================================
-// ЗАГЛУШКА (stub): отправка результатов в Google-таблицу
+// ОТПРАВКА РЕЗУЛЬТАТОВ В GOOGLE-ТАБЛИЦУ
 // через веб-приложение (Google Apps Script / Web App).
-// Реальная интеграция не подключена: функция имитирует отправку,
-// выводит уведомление и логирует данные в консоль.
-//
-// Для подключения реального приложения необходимо:
-// 1. В Google Таблице открыть: Расширения → Apps Script.
-// 2. Создать функцию doGet(e)/doPost(e), записывающую строку
-//    листа (ФИО, группа, дата, балл, JSON ответов).
-// 3. Опубликовать скрипт как Веб-приложение (Развертывание →
-//    Новое развертывание → Тип "Веб-приложение", доступ "Все").
-// 4. Указать полученный URL в константе GOOGLE_SCRIPT_URL ниже.
 // ============================================================
-const GOOGLE_SCRIPT_URL = ''; // TODO: вставить URL веб-приложения Apps Script
+const TEST_ID = '05'; // ID теста (передаётся в Google-таблицу)
+const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz3I8a5fStq7tTwftmrGjZzE_uVAl5BSQmmkxzmhYbFCeASjFcpe7kz-MxEVazasPKu/exec';
 
 function sendToGoogleSheet() {
   const data = getAnswers();
@@ -288,6 +279,7 @@ function sendToGoogleSheet() {
 
   // Формируем полезную нагрузку, которую приняло бы приложение
   const payload = {
+    test_id: TEST_ID,
     test: document.title,
     student: data.student,
     questions: data.questions

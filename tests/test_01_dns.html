@@ -292,7 +292,7 @@
 // =====================================================================
 const TEST_ID = '01';
 // ВСТАВЬТЕ СЮДА ВАШ URL ИЗ GOOGLE APPS SCRIPT (или оставьте как есть для теста без отправки)
-const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbz3I8a5fStq7tTwftmrGjZzE_uVAl5BSQmmkxzmhYbFCeASjFcpe7kz-MxEVazasPKu/exec"; 
+const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz3I8a5fStq7tTwftmrGjZzE_uVAl5BSQmmkxzmhYbFCeASjFcpe7kz-MxEVazasPKu/exec'; 
 
 // =====================================================================
 // 2. БЕЗОПАСНОЕ ХРАНИЛИЩЕ (LocalStorage + Cookies)
@@ -492,6 +492,7 @@ function checkAnswers() {
 function sendToGoogleSheet(score, total, grade) {
     try {
         const payload = {
+            test_id: TEST_ID,
             student: {
                 fio: document.getElementById('fio')?.value || 'Не указано',
                 group: document.getElementById('group')?.value || 'Не указана',

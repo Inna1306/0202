@@ -1,342 +1,590 @@
 <!DOCTYPE html>
 <html lang="ru">
+
 <head>
-<meta charset="UTF-8">
-<title>Тест по теме 2.3 — Сетевые ФС</title>
-<style>
-  body { font-family: 'Segoe UI', Tahoma, sans-serif; max-width: 900px; margin: 20px auto; padding: 20px; background: #f5f7fa; color: #2c3e50; }
-  h1 { color: #1a4d7a; border-bottom: 3px solid #1a4d7a; }
-  .student-info { background: white; padding: 15px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
-  .student-info input { padding: 8px; margin: 5px; border: 1px solid #bdc3c7; border-radius: 4px; width: 250px; }
-  .question { background: white; padding: 20px; margin: 15px 0; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.08); }
-  .question h3 { color: #2c5f8d; margin-top: 0; }
-  .options label { display: block; padding: 8px 12px; margin: 5px 0; background: #f5f7fa; border-radius: 4px; cursor: pointer; }
-  .options label:hover { background: #e8eef3; }
-  .options input[type="radio"] { margin-right: 10px; }
-  textarea { width: 100%; min-height: 80px; padding: 8px; border: 1px solid #bdc3c7; border-radius: 4px; font-family: inherit; }
-  .buttons { text-align: center; margin: 30px 0; }
-  button { padding: 12px 25px; margin: 5px; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold; }
-  .btn-submit { background: #1a4d7a; color: white; }
-  .btn-json { background: #27ae60; color: white; }
-  .btn-csv { background: #e67e22; color: white; }
-  .btn-reset { background: #95a5a6; color: white; }
-  .result { background: #d4edda; padding: 15px; border-radius: 6px; margin: 20px 0; display: none; }
-  .correct { color: #28a745; font-weight: bold; }
-  .incorrect { color: #dc3545; font-weight: bold; }
-  .nav { background: #ecf0f1; padding: 10px; border-radius: 5px; margin-bottom: 20px; }
-</style>
+  <meta charset="UTF-8">
+  <title>Тест по теме 2.3 — Сетевые ФС</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      max-width: 900px;
+      margin: 20px auto;
+      padding: 20px;
+      background: #f5f7fa;
+      color: #2c3e50;
+    }
+
+    h1 {
+      color: #1a4d7a;
+      border-bottom: 3px solid #1a4d7a;
+    }
+
+    .student-info {
+      background: white;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+    }
+
+    .student-info input {
+      padding: 8px;
+      margin: 5px;
+      border: 1px solid #bdc3c7;
+      border-radius: 4px;
+      width: 250px;
+    }
+
+    .question {
+      background: white;
+      padding: 20px;
+      margin: 15px 0;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+    }
+
+    .question h3 {
+      color: #2c5f8d;
+      margin-top: 0;
+    }
+
+    .options label {
+      display: block;
+      padding: 8px 12px;
+      margin: 5px 0;
+      background: #f5f7fa;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
+    .options label:hover {
+      background: #e8eef3;
+    }
+
+    .options input[type="radio"] {
+      margin-right: 10px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 80px;
+      padding: 8px;
+      border: 1px solid #bdc3c7;
+      border-radius: 4px;
+      font-family: inherit;
+    }
+
+    .buttons {
+      text-align: center;
+      margin: 30px 0;
+    }
+
+    button {
+      padding: 12px 25px;
+      margin: 5px;
+      border: none;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .btn-submit {
+      background: #1a4d7a;
+      color: white;
+    }
+
+    .btn-json {
+      background: #27ae60;
+      color: white;
+    }
+
+    .btn-csv {
+      background: #e67e22;
+      color: white;
+    }
+
+    .btn-reset {
+      background: #95a5a6;
+      color: white;
+    }
+
+    .result {
+      background: #d4edda;
+      padding: 15px;
+      border-radius: 6px;
+      margin: 20px 0;
+      display: none;
+    }
+
+    .correct {
+      color: #28a745;
+      font-weight: bold;
+    }
+
+    .incorrect {
+      color: #dc3545;
+      font-weight: bold;
+    }
+
+    .nav {
+      background: #ecf0f1;
+      padding: 10px;
+      border-radius: 5px;
+      margin-bottom: 20px;
+    }
+  </style>
 </head>
+
 <body>
 
-<div class="nav">
-<a href="../index.html">← К навигатору курса</a> | <a href="../lectures/lecture_03_fs.html">Лекция 3</a> | <a href="../labs/lab_08_samba.html">ЛР №8</a>
-</div>
+  <div class="nav">
+    <a href="../index.html">← К навигатору курса</a> | <a href="../lectures/lecture_03_fs.html">Лекция 3</a> | <a
+      href="../labs/lab_08_samba.html">ЛР №8</a>
+  </div>
 
-<h1>📝 Тест по теме 2.3 — Сетевые файловые системы</h1>
+  <h1>📝 Тест по теме 2.3 — Сетевые файловые системы</h1>
 
-<div class="student-info">
-<b>Данные студента:</b><br>
-<input type="text" id="fio" placeholder="ФИО">
-<input type="text" id="group" placeholder="Группа">
-<input type="date" id="date">
-</div>
+  <div class="student-info">
+    <b>Данные студента:</b><br>
+    <input type="text" id="fio" placeholder="ФИО">
+    <input type="text" id="group" placeholder="Группа">
+    <input type="date" id="date">
+  </div>
 
-<div class="info-box" style="background:#fdecea;border-left:4px solid #dc3545;padding:12px;border-radius:5px;margin-bottom:20px;">
-<b>⚠️ Внимание:</b> тест разрешено выполнять <b>только один раз</b>. Проверка ответов и сохранение результатов (JSON/CSV) возможны до отправки работы; после проверки ответы блокируются, повторное прохождение теста невозможно.
-</div>
+  <div class="info-box"
+    style="background:#fdecea;border-left:4px solid #dc3545;padding:12px;border-radius:5px;margin-bottom:20px;">
+    <b>⚠️ Внимание:</b> тест разрешено выполнять <b>только один раз</b>. Проверка ответов и сохранение результатов
+    (JSON/CSV) возможны до отправки работы; после проверки ответы блокируются, повторное прохождение теста невозможно.
+  </div>
 
-<div class="question" data-q="1" data-type="single" data-answer="b">
-<h3>Вопрос 1. Что такое NFS?</h3>
-<div class="options">
-<label><input type="radio" name="q1" value="a"> Протокол передачи файлов</label>
-<label><input type="radio" name="q1" value="b"> Сетевая файловая система UNIX</label>
-<label><input type="radio" name="q1" value="c"> Служба времени</label>
-<label><input type="radio" name="q1" value="d"> Протокол электронной почты</label>
-</div>
-</div>
+  <div class="question" data-q="1" data-type="single" data-answer="b">
+    <h3>Вопрос 1. Что такое NFS?</h3>
+    <div class="options">
+      <label><input type="radio" name="q1" value="a"> Протокол передачи файлов</label>
+      <label><input type="radio" name="q1" value="b"> Сетевая файловая система UNIX</label>
+      <label><input type="radio" name="q1" value="c"> Служба времени</label>
+      <label><input type="radio" name="q1" value="d"> Протокол электронной почты</label>
+    </div>
+  </div>
 
-<div class="question" data-q="2" data-type="single" data-answer="c">
-<h3>Вопрос 2. Какой файл используется для настройки экспортов NFS?</h3>
-<div class="options">
-<label><input type="radio" name="q2" value="a"> /etc/fstab</label>
-<label><input type="radio" name="q2" value="b"> /etc/samba/smb.conf</label>
-<label><input type="radio" name="q2" value="c"> /etc/exports</label>
-<label><input type="radio" name="q2" value="d"> /etc/nfs.conf</label>
-</div>
-</div>
+  <div class="question" data-q="2" data-type="single" data-answer="c">
+    <h3>Вопрос 2. Какой файл используется для настройки экспортов NFS?</h3>
+    <div class="options">
+      <label><input type="radio" name="q2" value="a"> /etc/fstab</label>
+      <label><input type="radio" name="q2" value="b"> /etc/samba/smb.conf</label>
+      <label><input type="radio" name="q2" value="c"> /etc/exports</label>
+      <label><input type="radio" name="q2" value="d"> /etc/nfs.conf</label>
+    </div>
+  </div>
 
-<div class="question" data-q="3" data-type="single" data-answer="a">
-<h3>Вопрос 3. Какая реализация SMB/CIFS используется в Linux?</h3>
-<div class="options">
-<label><input type="radio" name="q3" value="a"> Samba</label>
-<label><input type="radio" name="q3" value="b"> NFS</label>
-<label><input type="radio" name="q3" value="c"> vsftpd</label>
-<label><input type="radio" name="q3" value="d"> rsync</label>
-</div>
-</div>
+  <div class="question" data-q="3" data-type="single" data-answer="a">
+    <h3>Вопрос 3. Какая реализация SMB/CIFS используется в Linux?</h3>
+    <div class="options">
+      <label><input type="radio" name="q3" value="a"> Samba</label>
+      <label><input type="radio" name="q3" value="b"> NFS</label>
+      <label><input type="radio" name="q3" value="c"> vsftpd</label>
+      <label><input type="radio" name="q3" value="d"> rsync</label>
+    </div>
+  </div>
 
-<div class="question" data-q="4" data-type="single" data-answer="d">
-<h3>Вопрос 4. Какие порты использует SMB?</h3>
-<div class="options">
-<label><input type="radio" name="q4" value="a"> 20, 21</label>
-<label><input type="radio" name="q4" value="b"> 53</label>
-<label><input type="radio" name="q4" value="c"> 111, 2049</label>
-<label><input type="radio" name="q4" value="d"> 137-139, 445</label>
-</div>
-</div>
+  <div class="question" data-q="4" data-type="single" data-answer="d">
+    <h3>Вопрос 4. Какие порты использует SMB?</h3>
+    <div class="options">
+      <label><input type="radio" name="q4" value="a"> 20, 21</label>
+      <label><input type="radio" name="q4" value="b"> 53</label>
+      <label><input type="radio" name="q4" value="c"> 111, 2049</label>
+      <label><input type="radio" name="q4" value="d"> 137-139, 445</label>
+    </div>
+  </div>
 
-<div class="question" data-q="5" data-type="single" data-answer="b">
-<h3>Вопрос 5. Чем отличается active от passive FTP?</h3>
-<div class="options">
-<label><input type="radio" name="q5" value="a"> Active быстрее</label>
-<label><input type="radio" name="q5" value="b"> В active сервер подключается к клиенту, в passive — клиент к серверу</label>
-<label><input type="radio" name="q5" value="c"> Active использует UDP, passive — TCP</label>
-<label><input type="radio" name="q5" value="d"> Это одно и то же</label>
-</div>
-</div>
+  <div class="question" data-q="5" data-type="single" data-answer="b">
+    <h3>Вопрос 5. Чем отличается active от passive FTP?</h3>
+    <div class="options">
+      <label><input type="radio" name="q5" value="a"> Active быстрее</label>
+      <label><input type="radio" name="q5" value="b"> В active сервер подключается к клиенту, в passive — клиент к
+        серверу</label>
+      <label><input type="radio" name="q5" value="c"> Active использует UDP, passive — TCP</label>
+      <label><input type="radio" name="q5" value="d"> Это одно и то же</label>
+    </div>
+  </div>
 
-<div class="question" data-q="6" data-type="single" data-answer="c">
-<h3>Вопрос 6. Какой алгоритм использует rsync?</h3>
-<div class="options">
-<label><input type="radio" name="q6" value="a"> Полное копирование</label>
-<label><input type="radio" name="q6" value="b"> Сжатие gzip</label>
-<label><input type="radio" name="q6" value="c"> Дельта-кодирование</label>
-<label><input type="radio" name="q6" value="d"> Шифрование AES</label>
-</div>
-</div>
+  <div class="question" data-q="6" data-type="single" data-answer="c">
+    <h3>Вопрос 6. Какой алгоритм использует rsync?</h3>
+    <div class="options">
+      <label><input type="radio" name="q6" value="a"> Полное копирование</label>
+      <label><input type="radio" name="q6" value="b"> Сжатие gzip</label>
+      <label><input type="radio" name="q6" value="c"> Дельта-кодирование</label>
+      <label><input type="radio" name="q6" value="d"> Шифрование AES</label>
+    </div>
+  </div>
 
-<div class="question" data-q="7" data-type="single" data-answer="a">
-<h3>Вопрос 7. Для чего нужна опция NFS <code>root_squash</code>?</h3>
-<div class="options">
-<label><input type="radio" name="q7" value="a"> Преобразовать root в nobody для безопасности</label>
-<label><input type="radio" name="q7" value="b"> Запретить доступ root</label>
-<label><input type="radio" name="q7" value="c"> Разрешить доступ root</label>
-<label><input type="radio" name="q7" value="d"> Сжать данные</label>
-</div>
-</div>
+  <div class="question" data-q="7" data-type="single" data-answer="a">
+    <h3>Вопрос 7. Для чего нужна опция NFS <code>root_squash</code>?</h3>
+    <div class="options">
+      <label><input type="radio" name="q7" value="a"> Преобразовать root в nobody для безопасности</label>
+      <label><input type="radio" name="q7" value="b"> Запретить доступ root</label>
+      <label><input type="radio" name="q7" value="c"> Разрешить доступ root</label>
+      <label><input type="radio" name="q7" value="d"> Сжать данные</label>
+    </div>
+  </div>
 
-<div class="question" data-q="8" data-type="single" data-answer="d">
-<h3>Вопрос 8. Какой утилитой можно смонтировать FTP как файловую систему?</h3>
-<div class="options">
-<label><input type="radio" name="q8" value="a"> mount -t ftp</label>
-<label><input type="radio" name="q8" value="b"> nfs-mount</label>
-<label><input type="radio" name="q8" value="c"> smbmount</label>
-<label><input type="radio" name="q8" value="d"> curlftpfs</label>
-</div>
-</div>
+  <div class="question" data-q="8" data-type="single" data-answer="d">
+    <h3>Вопрос 8. Какой утилитой можно смонтировать FTP как файловую систему?</h3>
+    <div class="options">
+      <label><input type="radio" name="q8" value="a"> mount -t ftp</label>
+      <label><input type="radio" name="q8" value="b"> nfs-mount</label>
+      <label><input type="radio" name="q8" value="c"> smbmount</label>
+      <label><input type="radio" name="q8" value="d"> curlftpfs</label>
+    </div>
+  </div>
 
-<div class="question" data-q="9" data-type="single" data-answer="b">
-<h3>Вопрос 9. Какой параметр rsync включает архивный режим?</h3>
-<div class="options">
-<label><input type="radio" name="q9" value="a"> -v</label>
-<label><input type="radio" name="q9" value="b"> -a</label>
-<label><input type="radio" name="q9" value="c"> -z</label>
-<label><input type="radio" name="q9" value="d"> -h</label>
-</div>
-</div>
+  <div class="question" data-q="9" data-type="single" data-answer="b">
+    <h3>Вопрос 9. Какой параметр rsync включает архивный режим?</h3>
+    <div class="options">
+      <label><input type="radio" name="q9" value="a"> -v</label>
+      <label><input type="radio" name="q9" value="b"> -a</label>
+      <label><input type="radio" name="q9" value="c"> -z</label>
+      <label><input type="radio" name="q9" value="d"> -h</label>
+    </div>
+  </div>
 
-<div class="question" data-q="10" data-type="single" data-answer="c">
-<h3>Вопрос 10. Для чего нужна директива <code>chroot_local_user</code> в vsftpd?</h3>
-<div class="options">
-<label><input type="radio" name="q10" value="a"> Шифровать соединение</label>
-<label><input type="radio" name="q10" value="b"> Разрешить анонимный доступ</label>
-<label><input type="radio" name="q10" value="c"> Ограничить пользователей их домашним каталогом</label>
-<label><input type="radio" name="q10" value="d"> Включить логирование</label>
-</div>
-</div>
+  <div class="question" data-q="10" data-type="single" data-answer="c">
+    <h3>Вопрос 10. Для чего нужна директива <code>chroot_local_user</code> в vsftpd?</h3>
+    <div class="options">
+      <label><input type="radio" name="q10" value="a"> Шифровать соединение</label>
+      <label><input type="radio" name="q10" value="b"> Разрешить анонимный доступ</label>
+      <label><input type="radio" name="q10" value="c"> Ограничить пользователей их домашним каталогом</label>
+      <label><input type="radio" name="q10" value="d"> Включить логирование</label>
+    </div>
+  </div>
 
-<div class="question" data-q="11" data-type="text">
-<h3>Вопрос 11. Сравните NFS и SMB. В чём их основные отличия?</h3>
-<textarea id="q11_text" placeholder="Ваш ответ..."></textarea>
-</div>
+  <div class="question" data-q="11" data-type="text">
+    <h3>Вопрос 11. Сравните NFS и SMB. В чём их основные отличия?</h3>
+    <textarea id="q11_text" placeholder="Ваш ответ..."></textarea>
+  </div>
 
-<div class="question" data-q="12" data-type="text">
-<h3>Вопрос 12. Приведите пример конфигурации /etc/exports для экспорта каталога /srv/data с правами rw для сети 10.0.0.0/24.</h3>
-<textarea id="q12_text" placeholder="Ваш ответ..."></textarea>
-</div>
+  <div class="question" data-q="12" data-type="text">
+    <h3>Вопрос 12. Приведите пример конфигурации /etc/exports для экспорта каталога /srv/data с правами rw для сети
+      10.0.0.0/24.</h3>
+    <textarea id="q12_text" placeholder="Ваш ответ..."></textarea>
+  </div>
 
-<div class="buttons">
-<button class="btn-submit" onclick="checkAnswers()">✓ Проверить ответы</button>
-<button class="btn-json" onclick="downloadJSON()">📥 Скачать JSON</button>
-<button class="btn-csv" onclick="downloadCSV()">📥 Скачать CSV</button>
-<button class="btn-csv" style="background:#4285f4" onclick="sendToGoogleSheet()">📤 Отправить в Google-таблицу</button>
-<button class="btn-reset" id="btnReset" onclick="resetForm()">🔄 Очистить</button>
-</div>
+  <div class="buttons">
+    <button class="btn-submit" onclick="checkAnswers()">✓ Проверить ответы</button>
+    <button class="btn-json" onclick="downloadJSON()">📥 Скачать JSON</button>
+    <button class="btn-csv" onclick="downloadCSV()">📥 Скачать CSV</button>
+    <button class="btn-csv" style="background:#4285f4" onclick="sendToGoogleSheet()">📤 Отправить в
+      Google-таблицу</button>
+    <button class="btn-reset" id="btnReset" onclick="resetForm()">🔄 Очистить</button>
+  </div>
 
-<div class="result" id="result"></div>
+  <div class="result" id="result"></div>
 
-<script>
-function getAnswers() {
-  const answers = {
-    student: {
-      fio: document.getElementById('fio').value,
-      group: document.getElementById('group').value,
-      date: document.getElementById('date').value,
-      timestamp: new Date().toISOString()
-    },
-    questions: []
-  };
-  document.querySelectorAll('.question').forEach(q => {
-    const qNum = q.dataset.q;
-    const type = q.dataset.type;
-    if (type === 'single') {
-      const selected = q.querySelector('input[type="radio"]:checked');
-      answers.questions.push({
-        question: qNum,
-        type: 'single',
-        answer: selected ? selected.value : null
+  <script>
+    // =====================================================================
+    // 1. НАСТРОЙКИ
+    // =====================================================================
+    const TEST_ID = '03';
+    // ВСТАВЬТЕ СЮДА ВАШ URL ИЗ GOOGLE APPS SCRIPT (или оставьте как есть для теста без отправки)
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz3I8a5fStq7tTwftmrGjZzE_uVAl5BSQmmkxzmhYbFCeASjFcpe7kz-MxEVazasPKu/exec';
+
+    // =====================================================================
+    // 2. БЕЗОПАСНОЕ ХРАНИЛИЩЕ (LocalStorage + Cookies)
+    // =====================================================================
+    const ProgressStore = {
+      set: function (key, value) {
+        try {
+          localStorage.setItem(key, value);
+        } catch (e) {
+          try {
+            const date = new Date();
+            date.setTime(date.getTime() + (365 * 24 * 60 * 60 * 1000));
+            document.cookie = encodeURIComponent(key) + "=" + encodeURIComponent(value) + ";expires=" + date.toUTCString() + ";path=/";
+          } catch (e2) { console.warn('Cookies тоже не работают:', e2); }
+        }
+      },
+      get: function (key) {
+        try {
+          const val = localStorage.getItem(key);
+          if (val !== null) return val;
+        } catch (e) { }
+        try {
+          const nameEQ = encodeURIComponent(key) + "=";
+          const ca = document.cookie.split(';');
+          for (let i = 0; i < ca.length; i++) {
+            let c = ca[i].trim();
+            if (c.indexOf(nameEQ) === 0) return decodeURIComponent(c.substring(nameEQ.length, c.length));
+          }
+        } catch (e) { }
+        return null;
+      },
+      remove: function (key) {
+        try { localStorage.removeItem(key); } catch (e) { }
+        try { document.cookie = encodeURIComponent(key) + '=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/'; } catch (e) { }
+      }
+    };
+
+    // =====================================================================
+    // 3. ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ
+    // =====================================================================
+    function getAnswers() {
+      const answers = {
+        student: {
+          fio: document.getElementById('fio')?.value || 'Не указано',
+          group: document.getElementById('group')?.value || 'Не указана',
+          date: document.getElementById('date')?.value || new Date().toISOString().split('T')[0],
+          timestamp: new Date().toISOString()
+        },
+        questions: []
+      };
+      document.querySelectorAll('.question').forEach(q => {
+        const qNum = q.dataset.q;
+        const type = q.dataset.type;
+        if (type === 'single') {
+          const selected = q.querySelector('input[type="radio"]:checked');
+          answers.questions.push({ question: qNum, type: 'single', answer: selected ? selected.value : null });
+        } else {
+          const textArea = document.getElementById('q' + qNum + '_text');
+          answers.questions.push({ question: qNum, type: 'text', answer: textArea ? textArea.value : '' });
+        }
       });
-    } else {
-      answers.questions.push({
-        question: qNum,
-        type: 'text',
-        answer: document.getElementById('q' + qNum + '_text').value
+      return answers;
+    }
+
+    function lockTest() {
+      // Безопасно блокируем только те элементы, которые существуют
+      document.querySelectorAll('input[type="radio"]').forEach(r => r.disabled = true);
+      document.querySelectorAll('textarea').forEach(t => t.disabled = true);
+
+      const fio = document.getElementById('fio'); if (fio) fio.disabled = true;
+      const group = document.getElementById('group'); if (group) group.disabled = true;
+      const date = document.getElementById('date'); if (date) date.disabled = true;
+
+      const submitBtn = document.getElementById('btn-submit') || document.querySelector('.btn-submit');
+      const resetBtn = document.getElementById('btn-reset') || document.querySelector('.btn-reset');
+      if (submitBtn) submitBtn.disabled = true;
+      if (resetBtn) resetBtn.disabled = true;
+
+      document.querySelectorAll('.options label').forEach(l => l.classList.add('locked'));
+
+      const notice = document.getElementById('locked-notice');
+      if (notice) notice.style.display = 'block';
+    }
+
+    function checkIfAlreadyAttempted() {
+      try {
+        const attempted = ProgressStore.get('test_' + TEST_ID + '_attempted');
+        if (attempted === 'true') {
+          lockTest();
+          const score = ProgressStore.get('test_' + TEST_ID + '_score') || '?';
+          const total = ProgressStore.get('test_' + TEST_ID + '_total') || '10';
+          const grade = ProgressStore.get('test_' + TEST_ID + '_grade') || 'неизвестно';
+          const fio = ProgressStore.get('test_' + TEST_ID + '_fio') || 'не указан';
+          const dateStr = ProgressStore.get('test_' + TEST_ID + '_attempt_date') || 'неизвестно';
+          const formattedDate = dateStr !== 'неизвестно' ? new Date(dateStr).toLocaleString('ru-RU') : dateStr;
+
+          const prevResult = document.getElementById('previous-result');
+          if (prevResult) {
+            prevResult.innerHTML = '<b>Студент:</b> ' + fio + '<br><b>Дата:</b> ' + formattedDate + '<br><b>Результат:</b> ' + score + ' из ' + total + '<br><b>Оценка:</b> ' + grade;
+          }
+        }
+      } catch (e) {
+        console.error('Ошибка при проверке попытки:', e);
+      }
+    }
+
+    function teacherReset() {
+      if (confirm('Сбросить попытку? Студент сможет пройти тест заново.')) {
+        ProgressStore.remove('test_' + TEST_ID + '_attempted');
+        ProgressStore.remove('test_' + TEST_ID + '_attempt_date');
+        ProgressStore.remove('test_' + TEST_ID + '_score');
+        ProgressStore.remove('test_' + TEST_ID + '_total');
+        ProgressStore.remove('test_' + TEST_ID + '_grade');
+        ProgressStore.remove('test_' + TEST_ID + '_fio');
+        ProgressStore.remove('test_' + TEST_ID + '_passed');
+        location.reload();
+      }
+    }
+
+    function resetForm() {
+      if (confirm('Очистить все ответы?')) {
+        document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
+        document.querySelectorAll('textarea').forEach(t => t.value = '');
+        const result = document.getElementById('result');
+        if (result) result.style.display = 'none';
+        document.querySelectorAll('.feedback').forEach(f => f.remove());
+      }
+    }
+
+    // =====================================================================
+    // 4. ОСНОВНАЯ ФУНКЦИЯ ПРОВЕРКИ
+    // =====================================================================
+    function checkAnswers() {
+      try {
+        if (ProgressStore.get('test_' + TEST_ID + '_attempted') === 'true') {
+          alert('Тест уже был пройден. Повторное выполнение недоступно.');
+          return;
+        }
+      } catch (e) { console.warn('Не удалось проверить статус:', e); }
+
+      let score = 0;
+      let total = 10;
+
+      document.querySelectorAll('.question[data-type="single"]').forEach(q => {
+        const correct = q.dataset.answer;
+        const selected = q.querySelector('input[type="radio"]:checked');
+        const status = document.createElement('div');
+        if (selected && selected.value === correct) {
+          score++;
+          status.innerHTML = '<span class="correct">✓ Верно</span>';
+        } else {
+          status.innerHTML = '<span class="incorrect">✗ Неверно (правильный ответ: ' + correct + ')</span>';
+        }
+        if (!q.querySelector('.feedback')) {
+          q.appendChild(status);
+          status.classList.add('feedback');
+        }
       });
+
+      const grade = score >= 9 ? 'отлично' : score >= 7 ? 'хорошо' : score >= 5 ? 'удовлетворительно' : 'неудовлетворительно';
+      const result = document.getElementById('result');
+      if (result) {
+        result.style.display = 'block';
+        result.innerHTML = '<b>Результат:</b> ' + score + ' из ' + total + '<br><b>Оценка:</b> ' + grade;
+      }
+
+      // Сохранение локально
+      try {
+        ProgressStore.set('test_' + TEST_ID + '_attempted', 'true');
+        ProgressStore.set('test_' + TEST_ID + '_attempt_date', new Date().toISOString());
+        ProgressStore.set('test_' + TEST_ID + '_score', String(score));
+        ProgressStore.set('test_' + TEST_ID + '_total', String(total));
+        ProgressStore.set('test_' + TEST_ID + '_grade', grade);
+        ProgressStore.set('test_' + TEST_ID + '_fio', document.getElementById('fio')?.value || 'не указан');
+
+        if (score >= 7) {
+          ProgressStore.set('test_' + TEST_ID + '_passed', 'true');
+          if (result) result.innerHTML += '<br><br><b style="color:#27ae60">🎉 Тест пройден! Выполните задания ПА для открытия следующей темы.</b>';
+        } else {
+          if (result) result.innerHTML += '<br><br><b style="color:#dc3545">⚠️ Тест не пройден. Обратитесь к преподавателю.</b>';
+        }
+      } catch (e) {
+        console.error('Ошибка сохранения:', e);
+        if (result) result.innerHTML += '<br><br><b style="color:#dc3545">⚠️ Не удалось сохранить результат локально.</b>';
+      }
+
+      // Отправка в Google Таблицу (неблокирующая)
+      sendToGoogleSheet(score, total, grade);
+
+      // Блокировка теста
+      lockTest();
     }
-  });
-  return answers;
-}
 
-function checkAnswers() {
-  // Ограничение: тест выполняется только 1 раз
-  const testName = document.title;
-  if (localStorage.getItem('test_done_' + testName)) {
-    alert('Тест уже был выполнен ранее. Повторное прохождение запрещено.');
-    return;
-  }
-  const fio = document.getElementById('fio').value.trim();
-  const group = document.getElementById('group').value.trim();
-  if (!fio || !group) {
-    alert('Перед проверкой заполните ФИО и группу.');
-    return;
-  }
-  localStorage.setItem('test_done_' + testName, new Date().toISOString());
-  lockTest();
-  let score = 0;
-  let total = 10;
-  document.querySelectorAll('.question[data-type="single"]').forEach(q => {
-    const correct = q.dataset.answer;
-    const selected = q.querySelector('input[type="radio"]:checked');
-    const status = document.createElement('div');
-    if (selected && selected.value === correct) {
-      score++;
-      status.innerHTML = '<span class="correct">✓ Верно</span>';
-    } else {
-      status.innerHTML = '<span class="incorrect">✗ Неверно (правильный ответ: ' + correct + ')</span>';
+    // =====================================================================
+    // 5. ОТПРАВКА В GOOGLE ТАБЛИЦУ
+    // =====================================================================
+    function sendToGoogleSheet(score, total, grade) {
+      try {
+        const payload = {
+          test_id: TEST_ID,
+          student: {
+            fio: document.getElementById('fio')?.value || 'Не указано',
+            group: document.getElementById('group')?.value || 'Не указана',
+            date: document.getElementById('date')?.value || new Date().toISOString().split('T')[0]
+          },
+          score: score,
+          total: total,
+          grade: grade,
+          questions: getAnswers().questions
+        };
+
+        const submitBtn = document.getElementById('btn-submit') || document.querySelector('.btn-submit');
+        let originalText = 'Проверить ответы';
+        if (submitBtn) {
+          originalText = submitBtn.textContent;
+          submitBtn.textContent = '⏳ Сохранение...';
+        }
+
+        fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        })
+          .then(response => response.json())
+          .then(data => {
+            if (data.status === 'success') console.log('✅ Отправлено в Google Таблицу');
+          })
+          .catch(error => {
+            console.warn('⚠️ Не удалось отправить в Google Таблицу (возможно, нет интернета или блокировщик рекламы):', error);
+          })
+          .finally(() => {
+            if (submitBtn) submitBtn.textContent = originalText;
+          });
+      } catch (error) {
+        console.error('Критическая ошибка отправки:', error);
+      }
     }
-    if (!q.querySelector('.feedback')) {
-      q.appendChild(status);
-      status.classList.add('feedback');
+
+    // =====================================================================
+    // 6. СКАЧИВАНИЕ ФАЙЛОВ
+    // =====================================================================
+    function downloadJSON() {
+      try {
+        const data = getAnswers();
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const safeName = (data.student.fio || 'student').replace(/[^a-zA-Z0-9а-яА-ЯёЁ_-]/g, '_');
+        a.download = `test_dns_${safeName}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch (error) {
+        console.error('Ошибка скачивания JSON:', error);
+        alert('Не удалось скачать. Проверьте настройки браузера.');
+      }
     }
-  });
-  const result = document.getElementById('result');
-  result.style.display = 'block';
-  result.innerHTML = '<b>Результат:</b> ' + score + ' из ' + total + ' по тестовым вопросам.<br>' +
-    '<b>Оценка:</b> ' + (score >= 9 ? 'отлично' : score >= 7 ? 'хорошо' : score >= 5 ? 'удовлетворительно' : 'неудовлетворительно');
-}
 
-function downloadJSON() {
-  const data = getAnswers();
-  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'test_fs_' + (data.student.fio || 'student') + '.json';
-  a.click();
-}
+    function downloadCSV() {
+      try {
+        const data = getAnswers();
+        let csv = 'Вопрос;Тип;Ответ\n';
+        data.questions.forEach(q => {
+          const safeAnswer = (q.answer || '').replace(/[\n\r;]/g, ' | ').trim();
+          csv += `${q.question};${q.type};${safeAnswer}\n`;
+        });
+        csv = `ФИО;${data.student.fio}\nГруппа;${data.student.group}\nДата;${data.student.date}\n\n` + csv;
 
-function downloadCSV() {
-  const data = getAnswers();
-  let csv = 'Вопрос;Тип;Ответ\n';
-  data.questions.forEach(q => {
-    csv += q.question + ';' + q.type + ';' + (q.answer || '').replace(/\n/g, ' ') + '\n';
-  });
-  csv = 'ФИО;' + data.student.fio + '\n' +
-        'Группа;' + data.student.group + '\n' +
-        'Дата;' + data.student.date + '\n\n' + csv;
-  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'test_fs_' + (data.student.fio || 'student') + '.csv';
-  a.click();
-}
+        const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const safeName = (data.student.fio || 'student').replace(/[^a-zA-Z0-9а-яА-ЯёЁ_-]/g, '_');
+        a.download = `test_dns_${safeName}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      } catch (error) {
+        console.error('Ошибка скачивания CSV:', error);
+        alert('Не удалось скачать. Проверьте настройки браузера.');
+      }
+    }
 
-// ============================================================
-// ЗАГЛУШКА (stub): отправка результатов в Google-таблицу
-// через веб-приложение (Google Apps Script / Web App).
-// Реальная интеграция не подключена: функция имитирует отправку,
-// выводит уведомление и логирует данные в консоль.
-//
-// Для подключения реального приложения необходимо:
-// 1. В Google Таблице открыть: Расширения → Apps Script.
-// 2. Создать функцию doGet(e)/doPost(e), записывающую строку
-//    листа (ФИО, группа, дата, балл, JSON ответов).
-// 3. Опубликовать скрипт как Веб-приложение (Развертывание →
-//    Новое развертывание → Тип "Веб-приложение", доступ "Все").
-// 4. Указать полученный URL в константе GOOGLE_SCRIPT_URL ниже.
-// ============================================================
-const GOOGLE_SCRIPT_URL = ''; // TODO: вставить URL веб-приложения Apps Script
-
-function sendToGoogleSheet() {
-  const data = getAnswers();
-  if (!data.student.fio.trim() || !data.student.group.trim()) {
-    alert('Перед отправкой результатов заполните ФИО и группу.');
-    return;
-  }
-
-  // Формируем полезную нагрузку, которую приняло бы приложение
-  const payload = {
-    test: document.title,
-    student: data.student,
-    questions: data.questions
-  };
-
-  if (!GOOGLE_SCRIPT_URL) {
-    // Заглушка: приложение не подключено — только имитация отправки
-    console.log('[STUB] Отправка результатов в Google-таблицу (приложение не подключено):', payload);
-    alert('⚠️ Заглушка: подключение к Google-таблице через приложение ещё не настроено.\n\n' +
-          'Данные сформированы и записаны в консоль браузера (F12).\n' +
-          'Для реальной отправки укажите URL веб-приложения Apps Script в переменной GOOGLE_SCRIPT_URL.');
-    return;
-  }
-
-  // Ниже — зарезервированный путь реальной отправки (выполняется, только если указан URL)
-  fetch(GOOGLE_SCRIPT_URL, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
-  })
-  .then(() => alert('✅ Результаты отправлены в Google-таблицу.'))
-  .catch(err => alert('❌ Ошибка отправки: ' + err));
-}
-
-function resetForm() {
-  if (confirm('Очистить все ответы?')) {
-    document.querySelectorAll('input[type="radio"]').forEach(r => r.checked = false);
-    document.querySelectorAll('textarea').forEach(t => t.value = '');
-    document.getElementById('result').style.display = 'none';
-    document.querySelectorAll('.feedback').forEach(f => f.remove());
-  }
-}
-
-// Блокировка теста после однократного выполнения
-function lockTest() {
-  document.querySelectorAll('.question input, .question textarea').forEach(el => el.disabled = true);
-  document.querySelectorAll('.buttons button').forEach(b => { if (b.id !== 'btnReset') b.disabled = true; });
-  const reset = document.getElementById('btnReset');
-  if (reset) { reset.disabled = true; reset.style.display = 'none'; }
-}
-if (localStorage.getItem('test_done_' + document.title)) {
-  lockTest();
-  const res = document.getElementById('result');
-  if (res) {
-    res.style.display = 'block';
-    res.innerHTML = 'Тест уже выполнен. Повторное прохождение запрещено.';
-  }
-}
-</script>
+    // =====================================================================
+    // 7. ИНИЦИАЛИЗАЦИЯ ПРИ ЗАГРУЗКЕ (С защитой от сбоев)
+    // =====================================================================
+    document.addEventListener('DOMContentLoaded', function () {
+      try {
+        checkIfAlreadyAttempted();
+      } catch (e) {
+        console.error('Ошибка инициализации страницы:', e);
+      }
+    });
+  </script>
 
 </body>
+
 </html>
